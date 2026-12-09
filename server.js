@@ -17,7 +17,9 @@ async function init(){
     "CREATE TABLE IF NOT EXISTS supports(user_id INTEGER NOT NULL,issue_id INTEGER NOT NULL,PRIMARY KEY(user_id,issue_id))",
     "CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY,issue_id INTEGER NOT NULL,user_id INTEGER,by_name TEXT,text TEXT NOT NULL,at INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY,type TEXT NOT NULL,data BLOB NOT NULL)",
-    "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL)"],"write");
+    "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS ix_i_at ON issues(at)","CREATE INDEX IF NOT EXISTS ix_i_user ON issues(user_id)","CREATE INDEX IF NOT EXISTS ix_i_status ON issues(status)",
+    "CREATE INDEX IF NOT EXISTS ix_c_issue ON comments(issue_id)","CREATE INDEX IF NOT EXISTS ix_c_user ON comments(user_id)","CREATE INDEX IF NOT EXISTS ix_s_issue ON supports(issue_id)"],"write");
   // The session secret is kept in the database so logins survive restarts on hosts with temporary disks.
   SECRET=process.env.SESSION_SECRET||(await one("SELECT v FROM meta WHERE k='secret'"))?.v;
   if(!SECRET){await q("INSERT OR IGNORE INTO meta VALUES('secret',?)",[crypto.randomBytes(32).toString("hex")]);SECRET=(await one("SELECT v FROM meta WHERE k='secret'")).v}
@@ -73,12 +75,40 @@ app.post("/api/login",limit,A(async(req,res)=>{
 }));
 app.post("/api/logout",(req,res)=>{res.clearCookie("nk");res.json({ok:true})});
 
+// ---- Light loading: the public part of the feed is cached (max 30s, cleared by any write) and shared by everyone,
+// so database reads no longer grow with the number of visitors. Each signed-in person also gets only their own extras.
+let gen=0,PUB=null;
+app.use((req,res,next)=>{if(req.method!=="GET"&&req.path.startsWith("/api/"))res.on("finish",()=>{gen++;PUB=null});next()});
+const ISQL="SELECT i.*,u.name AS uname FROM issues i LEFT JOIN users u ON u.id=i.user_id";
+const mapI=i=>({id:String(i.id),text:i.text,cat:i.cat,loc:i.loc,photo:i.photo,status:i.status,seed:i.seed,sample:!!i.sample,at:i.at,by:i.user_id?String(i.user_id):"seed-"+i.id,byName:i.by_name||i.uname});
+const mapC=c=>({id:String(c.id),iid:String(c.issue_id),text:c.text,at:c.at,by:c.user_id?String(c.user_id):"seed-c"+c.id,byName:c.by_name||c.uname});
+async function pack(rows){
+  if(!rows.length)return{issues:[],comments:[]};
+  const ids=rows.map(r=>Number(r.id)),ph=ids.map(()=>"?").join(",");
+  const [cs,ns]=await Promise.all([q("SELECT c.*,u.name AS uname FROM comments c LEFT JOIN users u ON u.id=c.user_id WHERE c.issue_id IN ("+ph+")",ids),
+    q("SELECT issue_id,COUNT(*) n FROM supports WHERE issue_id IN ("+ph+") GROUP BY issue_id",ids)]);
+  const n={};ns.forEach(r=>{n[r.issue_id]=r.n});
+  return{issues:rows.map(i=>({...mapI(i),n:n[i.id]||0})),comments:cs.map(mapC)};
+}
+async function pub(){
+  if(PUB&&Date.now()-PUB.t<30000)return PUB;const g=gen;
+  const [rows,st,pp]=await Promise.all([q(ISQL+" ORDER BY i.at DESC LIMIT 60"),q("SELECT status,COUNT(*) c FROM issues GROUP BY status"),one("SELECT COUNT(*) c FROM users")]);
+  const stats={total:0,prog:0,done:0,people:pp.c};
+  st.forEach(r=>{stats.total+=r.c;if(r.status==="prog")stats.prog=r.c;if(r.status==="done")stats.done=r.c});
+  const v={...(await pack(rows)),stats,t:Date.now()};
+  if(g===gen)PUB=v;return v;
+}
 app.get("/api/state",A(async(req,res)=>{
-  const [is,cs,ss]=await Promise.all([q("SELECT i.*,u.name AS uname FROM issues i LEFT JOIN users u ON u.id=i.user_id"),q("SELECT c.*,u.name AS uname FROM comments c LEFT JOIN users u ON u.id=c.user_id"),q("SELECT user_id,issue_id FROM supports")]);
-  const issues=is.map(i=>({id:String(i.id),text:i.text,cat:i.cat,loc:i.loc,photo:i.photo,status:i.status,seed:i.seed,sample:!!i.sample,at:i.at,by:i.user_id?String(i.user_id):"seed-"+i.id,byName:i.by_name||i.uname}));
-  const comments=cs.map(c=>({id:String(c.id),iid:String(c.issue_id),text:c.text,at:c.at,by:c.user_id?String(c.user_id):"seed-c"+c.id,byName:c.by_name||c.uname}));
-  const map={};ss.forEach(r=>(map[r.user_id]=map[r.user_id]||[]).push(String(r.issue_id)));
-  res.json({issues,comments,supports:Object.entries(map).map(([id,ids])=>({id,ids}))});
+  const p=await pub(),u=req.user&&req.user.id;
+  let extra={issues:[],comments:[]},sup=[];
+  if(u){
+    sup=(await q("SELECT issue_id FROM supports WHERE user_id=?",[u])).map(r=>String(r.issue_id));
+    const oth=(await q("SELECT id AS x FROM issues WHERE user_id=? UNION SELECT issue_id FROM comments WHERE user_id=?",[u,u])).map(r=>String(r.x));
+    const have=new Set(p.issues.map(i=>i.id)),miss=[...new Set([...sup,...oth])].filter(x=>!have.has(x)).slice(0,100).map(Number);
+    if(miss.length)extra=await pack(await q(ISQL+" WHERE i.id IN ("+miss.map(()=>"?").join(",")+") ORDER BY i.at DESC",miss));
+  }
+  const mine=new Set(sup);
+  res.json({issues:[...p.issues,...extra.issues].map(i=>({...i,m:mine.has(i.id)})),comments:[...p.comments,...extra.comments],supports:u?[{id:String(u),ids:sup}]:[],stats:p.stats});
 }));
 app.post("/api/issues",need,A(async(req,res)=>{
   const text=clean(req.body.text,600),loc=clean(req.body.loc,120),cat=req.body.cat,photo=req.body.photo||null;

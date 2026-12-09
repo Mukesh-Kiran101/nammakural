@@ -93,7 +93,7 @@ let loaded=false,failed=false,view="home",tab="nearby",filt="recent",cat="all",o
 function h(t,a={},...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(n,v===true?"":v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
 const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
 const nm=x=>x.byName||names[x.by]||"A neighbour";
-const cnt=i=>(i.seed||0)+Object.values(supports).filter(a=>a.includes(i.id)).length;
+const cnt=i=>(i.seed||0)+(i.n||0)-(i.m?1:0)+(mine(i)?1:0);
 const mine=i=>!!(me&&(supports[me]||[]).includes(i.id));
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
 
@@ -131,8 +131,8 @@ function card(i){
 
 function feed(list,emptyMsg){return list.length?list.map(card):[h("div",{class:"empty"},emptyMsg)]}
 function pulse(){
-  const ids=new Set([...issues.map(i=>i.by),...comments.map(c=>c.by),...Object.keys(supports)]);
-  const v=[[issues.length,"Issues reported"],[issues.filter(i=>i.status==="prog").length,"Being addressed"],[issues.filter(i=>i.status==="done").length,"Marked resolved"],[ids.size,"Citizens taking part"]];
+  const st=(window.NK&&NK.stats&&NK.stats())||{};
+  const v=[[st.total??issues.length,"Issues reported"],[st.prog??issues.filter(i=>i.status==="prog").length,"Being addressed"],[st.done??issues.filter(i=>i.status==="done").length,"Marked resolved"],[st.people??0,"Citizens taking part"]];
   return h("section",{class:"pulse","aria-label":"Community Pulse"},v.map(([n,l])=>h("div",{},h("b",{},String(n)),h("small",{},l))));
 }
 const byNew=(a,b)=>b.at-a.at;
