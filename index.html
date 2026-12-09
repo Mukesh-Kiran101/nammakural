@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NammaKural – நம்ம குரல்</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;500;600;700&display=swap">
+<style>
+:root{--brand:#6E1F2E;--accent:#6E1F2E;--bg:#FBF5E8;--card:#FFFDF8;--ink:#2A1A1D;--mute:#6F5D5F;--line:#E8DCC6;--saf:#8A5A00;--safbg:#F6E6BF;--leaf:#3F6A28;--leafbg:#DDEBCF;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--brand:#8E2A3D;--accent:#EBA3AF;--bg:#1C1416;--card:#271B1E;--ink:#F4EBE2;--mute:#BBA9A9;--line:#3C2B2F;--saf:#E5B04A;--safbg:#4A3612;--leaf:#9CC77B;--leafbg:#26391A;color-scheme:dark}}
+:root[data-theme="dark"]{--brand:#8E2A3D;--accent:#EBA3AF;--bg:#1C1416;--card:#271B1E;--ink:#F4EBE2;--mute:#BBA9A9;--line:#3C2B2F;--saf:#E5B04A;--safbg:#4A3612;--leaf:#9CC77B;--leafbg:#26391A;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hind Madurai",system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--saf);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 150px}
+header{padding:22px 0 14px}
+.kolam{height:10px;background:radial-gradient(circle,var(--saf) 1.6px,transparent 2.2px) 0 50%/16px 10px repeat-x;opacity:.7;margin-bottom:14px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand h1{margin:0;font-size:30px;line-height:1.1;color:var(--accent);font-weight:700}
+.brand span{font-size:20px;color:var(--saf);font-weight:600}
+.tag{margin:4px 0 0;color:var(--mute);font-size:15px}
+.pulse{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 6px;padding:12px 6px;background:var(--card);border:1px solid var(--line);border-radius:18px}
+.pulse div{text-align:center}.pulse b{display:block;font-size:24px;line-height:1.1;color:var(--accent)}.pulse small{font-size:13px;color:var(--mute);line-height:1.2;display:block}
+.tabs{display:flex;gap:6px;margin:18px 0 14px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:10px 4px;font-weight:600;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--accent);border-color:var(--brand)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.chips button,.chips select{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:16px}
+.who{display:flex;gap:12px;align-items:flex-start}.who>div{flex:1;min-width:0}
+.av{width:42px;height:42px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.who b{display:block;line-height:1.3}.sub{font-size:14px;color:var(--mute);line-height:1.4}
+.st{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap;border:1.5px solid}
+.s-await{background:var(--safbg);color:var(--saf);border-color:var(--saf)}
+.s-prog{background:transparent;color:var(--accent);border-color:var(--brand)}
+.s-done{background:var(--leafbg);color:var(--leaf);border-color:var(--leaf)}
+.cat{display:inline-block;margin:12px 6px 0 0;font-size:14px;color:var(--accent);background:color-mix(in srgb,var(--brand) 9%,transparent);border-radius:8px;padding:1px 10px}
+.smp{font-size:13px;color:var(--mute)}
+.card p{margin:8px 0 0;overflow-wrap:anywhere}
+.card img{width:100%;max-height:340px;object-fit:cover;border-radius:14px;margin-top:12px;display:block}
+.act{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.attn{display:inline-flex;gap:8px;align-items:center;border:2px solid var(--saf);background:transparent;color:var(--saf);font-weight:600;border-radius:999px;padding:7px 16px;cursor:pointer;min-height:44px}
+.attn[aria-pressed=true]{background:var(--saf);color:var(--card)}
+.cnt{font-size:15px;color:var(--mute);flex:1;min-width:180px;line-height:1.4}
+.lk{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:8px 0;min-height:44px}
+.cm{border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+.cm div{margin-bottom:10px;font-size:16px;line-height:1.45}.cm div b{font-size:15px}
+.cm form,.row{display:flex;gap:8px}
+input,textarea,select{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:999px;padding:10px 22px;font-weight:600;cursor:pointer;min-height:44px}
+.btn[disabled]{opacity:.5}
+.empty{text-align:center;color:var(--mute);padding:36px 12px;border:1.5px dashed var(--line);border-radius:22px}
+.note{background:var(--safbg);color:var(--ink);border-radius:14px;padding:10px 14px;margin:12px 0;font-size:15px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav a{flex:1;max-width:210px;text-align:center;padding:10px 4px;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;min-height:48px}
+nav a[aria-current=page]{color:var(--accent);box-shadow:inset 0 3px var(--brand)}
+.post{position:fixed;right:16px;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:6;box-shadow:0 4px 14px rgba(0,0,0,.25);padding:12px 22px;font-size:17px}
+#sheet{position:fixed;inset:0;background:rgba(20,8,10,.55);z-index:10;display:none;align-items:flex-end;justify-content:center}
+#sheet.on{display:flex}
+.pane{background:var(--card);width:100%;max-width:640px;border-radius:26px 26px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
+.pane h2{margin:0 0 12px;color:var(--accent)}.pane label{display:block;font-weight:600;margin:12px 0 4px}
+.err{color:#B3261E;font-size:15px;min-height:1.3em}
+@media (prefers-color-scheme:dark){.err{color:#F2A29B}}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:20;font-size:15px;display:none;max-width:90%}
+.about h2{color:var(--accent);margin:22px 0 6px;font-size:21px}.about p,.about li{margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="kolam" aria-hidden="true"></div>
+ <div class="brand"><h1>NammaKural</h1><span lang="ta">நம்ம குரல்</span></div>
+ <p class="tag">One Voice. Collective Action. Better India.</p>
+ <div id="acct" class="sub"></div>
+</header>
+<main id="app" aria-live="polite"></main>
+</div>
+<button class="btn post" id="postbtn">＋ Post a problem</button>
+<nav aria-label="Main"><a href="#home">Home</a><a href="#explore">Explore</a><a href="#about">About</a></nav>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Post a problem"></div>
+<div id="toast" role="status"></div>
+<script src="/shim.js"></script>
+<script>
+const CATS=[["roads","Roads and Footpaths","🛣️"],["water","Water and Drainage","💧"],["light","Street Lighting","💡"],["waste","Waste Management","🗑️"],["public","Public Facilities","🏛️"],["other","Other Civic Issues","📍"]];
+const ST={await:"● Awaiting Attention",prog:"◐ In Progress",done:"✓ Resolved"};
+let db=null,user=null,assets=null,me=null,canEdit=false,issues=[],comments=[],supports={},names={};
+let loaded=false,failed=false,view="home",tab="nearby",filt="recent",cat="all",open=new Set(),dirty=false;
+
+function h(t,a={},...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(n,v===true?"":v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
+const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
+const nm=x=>x.byName||names[x.by]||"A neighbour";
+const cnt=i=>(i.seed||0)+(i.n||0)-(i.m?1:0)+(mine(i)?1:0);
+const mine=i=>!!(me&&(supports[me]||[]).includes(i.id));
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
+
+async function toggle(i){
+  if(!me)return authSheet();
+  const s=new Set(supports[me]||[]);s.has(i.id)?s.delete(i.id):s.add(i.id);
+  supports[me]=[...s];render();
+  try{await db.doc("supports/"+me).set({ids:[...s]})}catch(e){toast("Couldn’t save your support. Please try again.")}
+}
+async function addComment(i,input){
+  const text=input.value.trim();if(text.length<2)return;
+  if(!me)return authSheet();
+  try{await db.collection("comments").add({iid:i.id,text:text.slice(0,400),by:me,at:Date.now()});input.value="";}catch(e){toast("Couldn’t post your comment.")}
+}
+async function setStatus(i,v){try{await db.doc("issues/"+i.id).update({status:v})}catch(e){toast("Only editors can change status.")}}
+
+function card(i){
+  const c=CATS.find(x=>x[0]===i.cat)||CATS[5],n=cnt(i),on=mine(i),cm=comments.filter(x=>x.iid===i.id).sort((a,b)=>a.at-b.at),isOpen=open.has(i.id);
+  const inp=h("input",{class:"cin",placeholder:"Add a helpful comment",maxlength:400,"aria-label":"Comment"});
+  return h("article",{class:"card"},
+    h("div",{class:"who"},h("span",{class:"av","aria-hidden":"true"},nm(i)[0].toUpperCase()),
+      h("div",{},h("b",{},nm(i)),h("div",{class:"sub"},"📍 "+i.loc),h("div",{class:"sub"},ago(i.at))),
+      h("span",{class:"st s-"+(i.status||"await")},ST[i.status]||ST.await)),
+    h("span",{class:"cat"},c[2]+" "+c[1]),i.sample?h("span",{class:"smp"},"Sample report"):null,
+    h("p",{},i.text),
+    i.photo?h("img",{src:i.photo,alt:"Photo of the reported issue",loading:"lazy"}):null,
+    h("div",{class:"act"},
+      h("button",{class:"attn","aria-pressed":on,onclick:()=>toggle(i)},"⚠️ Needs Attention"+(on?" · You":"")),
+      h("span",{class:"cnt"},n?n+(n===1?" person believes":" people believe")+" this issue deserves attention.":"Be the first to say this deserves attention.")),
+    h("button",{class:"lk","aria-expanded":isOpen,onclick:()=>{isOpen?open.delete(i.id):open.add(i.id);render()}},"💬 "+cm.length+(cm.length===1?" comment":" comments")),
+    canEdit?h("select",{"aria-label":"Change status",style:"width:auto;margin-left:10px",onchange:e=>setStatus(i,e.target.value)},Object.entries(ST).map(([k,v])=>h("option",{value:k,selected:(i.status||"await")===k},v))):null,
+    isOpen?h("div",{class:"cm"},cm.map(x=>h("div",{},h("b",{},nm(x)+" "),h("span",{class:"sub"},ago(x.at)),h("br"),x.text)),
+      h("form",{onsubmit:e=>{e.preventDefault();addComment(i,inp)}},inp,h("button",{class:"btn",type:"submit"},"Send"))):null);
+}
+
+function feed(list,emptyMsg){return list.length?list.map(card):[h("div",{class:"empty"},emptyMsg)]}
+function pulse(){
+  const st=(window.NK&&NK.stats&&NK.stats())||{};
+  const v=[[st.total??issues.length,"Issues reported"],[st.prog??issues.filter(i=>i.status==="prog").length,"Being addressed"],[st.done??issues.filter(i=>i.status==="done").length,"Marked resolved"],[st.people??0,"Citizens taking part"]];
+  return h("section",{class:"pulse","aria-label":"Community Pulse"},v.map(([n,l])=>h("div",{},h("b",{},String(n)),h("small",{},l))));
+}
+const byNew=(a,b)=>b.at-a.at;
+
+function render(){
+  if(document.activeElement&&document.activeElement.classList.contains("cin")){dirty=true;return}
+  dirty=false;
+  const app=document.getElementById("app");app.replaceChildren();
+  document.querySelectorAll("nav a").forEach(a=>a.getAttribute("href")==="#"+view?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  document.getElementById("postbtn").style.display=view==="about"?"none":"";
+  if(view==="about")return app.append(about());
+  if(!db&&loaded===false&&!failed)app.append(h("div",{class:"empty"},"Loading reports…"));
+  if(failed)app.append(h("div",{class:"note"},"Couldn’t load reports. Check your connection and reopen this page."));
+  else if(!db&&window.claudeChecked)app.append(h("div",{class:"note"},"Reports could not be loaded right now."));
+  if(!loaded)return;
+  if(view==="home"){
+    app.append(pulse(),h("div",{class:"tabs",role:"tablist"},["nearby","following"].map(t=>h("button",{role:"tab","aria-selected":tab===t,onclick:()=>{tab=t;render()}},t==="nearby"?"Nearby":"Following"))));
+    let l=[...issues].sort(byNew);
+    if(tab==="following")l=l.filter(i=>me&&(i.by===me||mine(i)||comments.some(c=>c.iid===i.id&&c.by===me)));
+    app.append(...feed(l,tab==="nearby"?"No reports yet. Be the first to post a problem in your area.":"Issues you report, support or comment on will appear here."));
+  }else{
+    const sel=h("select",{"aria-label":"Category",onchange:e=>{cat=e.target.value;render()}},h("option",{value:"all"},"All categories"),CATS.map(c=>h("option",{value:c[0],selected:cat===c[0]},c[1])));
+    app.append(h("div",{class:"chips"},[["recent","Recently reported"],["top","Most supported"],["done","Resolved"]].map(([k,l])=>h("button",{"aria-pressed":filt===k,onclick:()=>{filt=k;render()}},l)),sel));
+    let l=issues.filter(i=>cat==="all"||i.cat===cat);
+    if(filt==="done")l=l.filter(i=>i.status==="done");
+    l.sort(filt==="top"?(a,b)=>cnt(b)-cnt(a):byNew);
+    app.append(...feed(l,"Nothing here yet."));
+  }
+}
+
+function about(){
+  return h("section",{class:"about"},h("h2",{},"About NammaKural"),
+    h("p",{},"NammaKural (நம்ம குரல்) means “Our Voice”. It is an independent, non-commercial, citizen-led initiative that helps people report, discover, support and track public infrastructure problems in their communities."),
+    h("p",{},"A problem faced by one citizen is a concern for the entire community."),
+    h("h2",{},"How support works"),
+    h("p",{},"Pressing ⚠️ Needs Attention says you agree an issue deserves attention. Each person can support an issue once and can take it back. Support shows what neighbours care about, but it is not the only measure of how serious an issue is."),
+    h("h2",{},"Aligned with"),
+    h("ul",{},h("li",{},"UN SDG 9 – Industry, Innovation and Infrastructure"),h("li",{},"UN SDG 11 – Sustainable Cities and Communities"),h("li",{},"UN SDG 16 – Peace, Justice and Strong Institutions")),
+    h("h2",{},"Please note"),
+    h("p",{},"NammaKural is not an official government application and is not affiliated with any government body. Reports here are not sent to any authority. Government or administrative integration is a possible future capability, not something that exists today."));
+}
+
+/* Post sheet */
+let photo=null;
+function openSheet(){
+  if(!me)return authSheet();
+  photo=null;
+  const sh=document.getElementById("sheet");
+  const txt=h("textarea",{rows:4,maxlength:600,placeholder:"What is the problem? Where exactly is it?",id:"f-t"});
+  const ct=h("select",{id:"f-c"},h("option",{value:""},"Choose a category"),CATS.map(c=>h("option",{value:c[0]},c[2]+" "+c[1])));
+  const loc=h("input",{id:"f-l",maxlength:120,placeholder:"Street, area, city"});
+  const prev=h("img",{alt:"Photo preview",style:"display:none;margin-top:8px;max-height:200px;border-radius:12px"});
+  const file=h("input",{type:"file",accept:"image/*",id:"f-p",onchange:e=>{const f=e.target.files[0];photo=f||null;if(f){prev.src=URL.createObjectURL(f);prev.style.display="block"}else prev.style.display="none"}});
+  const er=h("div",{class:"err",role:"alert"});
+  const go=h("button",{class:"btn",type:"submit"},"Publish");
+  const close=()=>sh.classList.remove("on");
+  const form=h("form",{onsubmit:async e=>{
+    e.preventDefault();const t=txt.value.trim(),l=loc.value.trim();
+    if(t.length<10)return er.textContent="Please describe the problem in at least 10 characters.";
+    if(!ct.value)return er.textContent="Please choose a category.";
+    if(l.length<3)return er.textContent="Please add the location.";
+    er.textContent="";go.disabled=true;go.textContent="Publishing…";
+    let url=null;
+    if(photo&&assets){try{url=(await assets.upload(photo)).url}catch(x){toast("Photo couldn’t be uploaded. Posting without it.")}}
+    try{await db.collection("issues").add({text:t,cat:ct.value,loc:l,photo:url,by:me,at:Date.now(),status:"await",seed:0});close();view="home";tab="nearby";location.hash="home";toast("Published. Thank you for raising your voice.")}
+    catch(x){er.textContent="Couldn’t publish. Please try again."}
+    go.disabled=false;go.textContent="Publish";
+  }},h("label",{for:"f-t"},"What’s the problem?"),txt,h("label",{for:"f-c"},"Category"),ct,h("label",{for:"f-l"},"Location"),loc,h("label",{for:"f-p"},"Photo (optional)"),file,prev,er,
+    h("div",{class:"row",style:"margin-top:8px;justify-content:flex-end"},h("button",{class:"lk",type:"button",onclick:close},"Cancel"),go));
+  sh.replaceChildren(h("div",{class:"pane"},h("h2",{},"Post a problem"),form));
+  sh.onclick=e=>{if(e.target===sh)close()};sh.classList.add("on");txt.focus();
+}
+
+/* Account */
+const who=()=>window.NK&&window.NK.user();
+async function logout(){try{await NK.logout()}catch(e){}location.reload()}
+function acct(){const a=document.getElementById("acct"),u=who();a.replaceChildren(u?h("span",{},"Signed in as "+u.name+" "):null,
+  h("button",{class:"lk",style:"min-height:0;padding:0",onclick:u?logout:()=>authSheet()},u?"Sign out":"Sign in or create account"))}
+function authSheet(mode){
+  const sh=document.getElementById("sheet"),signup=mode==="signup";
+  const nmI=h("input",{id:"a-n",maxlength:60,autocomplete:"name"}),em=h("input",{id:"a-e",type:"email",autocomplete:"email"}),pw=h("input",{id:"a-p",type:"password",minlength:8,autocomplete:signup?"new-password":"current-password"});
+  const er=h("div",{class:"err",role:"alert"}),go=h("button",{class:"btn",type:"submit"},signup?"Create account":"Sign in");
+  const form=h("form",{onsubmit:async e=>{e.preventDefault();go.disabled=true;try{await NK.auth(signup?"signup":"login",{name:nmI.value,email:em.value,password:pw.value});location.reload()}catch(x){er.textContent=x.message;go.disabled=false}}},
+    signup?[h("label",{for:"a-n"},"Your name"),nmI]:null,h("label",{for:"a-e"},"Email"),em,h("label",{for:"a-p"},"Password (8 or more characters)"),pw,er,
+    h("div",{class:"row",style:"margin-top:8px;justify-content:space-between;align-items:center"},h("button",{class:"lk",type:"button",onclick:()=>authSheet(signup?"login":"signup")},signup?"I already have an account":"Create an account"),go));
+  sh.replaceChildren(h("div",{class:"pane"},h("h2",{},signup?"Join NammaKural":"Sign in"),h("p",{class:"sub"},"Only your name is shown publicly. Your email stays private."),form));
+  sh.onclick=e=>{if(e.target===sh)sh.classList.remove("on")};sh.classList.add("on");(signup?nmI:em).focus();
+}
+
+/* Routing and boot */
+function route(){const v=location.hash.slice(1);view=["home","explore","about"].includes(v)?v:"home";render();scrollTo(0,0)}
+addEventListener("hashchange",route);
+document.getElementById("postbtn").addEventListener("click",openSheet);
+document.addEventListener("focusout",()=>{if(dirty)setTimeout(render,0)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.getElementById("sheet").classList.remove("on")});
+
+async function resolveNames(){
+  if(!user||!user.profiles)return;
+  const ids=[...new Set([...issues,...comments].map(x=>x.by).filter(x=>x&&!String(x).startsWith("seed")))];
+  try{const p=await user.profiles(ids);ids.forEach(id=>{if(p[id]&&p[id].name)names[id]=p[id].name});render()}catch(e){}
+}
+(async()=>{
+  route();
+  try{
+    user=await window.claude.use("user");db=await window.claude.use("db");assets=await window.claude.use("assets");
+    window.claudeChecked=true;
+    if(user){me=await user.id();canEdit=await user.canEdit()}
+    acct();
+    if(!db)return render();
+    const t=setTimeout(()=>{if(!loaded){failed=true;render()}},10000);
+    const bad=()=>{failed=true;render()};
+    db.collection("issues").onSnapshot(s=>{clearTimeout(t);loaded=true;issues=s.docs.map(d=>({id:d.id,...d.data()}));render();resolveNames()},bad);
+    db.collection("comments").onSnapshot(s=>{comments=s.docs.map(d=>({id:d.id,...d.data()}));render();resolveNames()},bad);
+    db.collection("supports").onSnapshot(s=>{supports={};s.docs.forEach(d=>supports[d.id]=d.data().ids||[]);render()},bad);
+  }catch(e){window.claudeChecked=true;failed=true;render()}
+})();
+</script>
+</body>
+</html>
