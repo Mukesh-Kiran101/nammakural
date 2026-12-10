@@ -20,6 +20,8 @@ async function init(){
     "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS ix_i_at ON issues(at)","CREATE INDEX IF NOT EXISTS ix_i_user ON issues(user_id)","CREATE INDEX IF NOT EXISTS ix_i_status ON issues(status)",
     "CREATE INDEX IF NOT EXISTS ix_c_issue ON comments(issue_id)","CREATE INDEX IF NOT EXISTS ix_c_user ON comments(user_id)","CREATE INDEX IF NOT EXISTS ix_s_issue ON supports(issue_id)"],"write");
+  // Safe upgrades for existing databases: add new columns without touching existing data.
+  for(const c of ["edited_at","resolved_at"])try{await q("ALTER TABLE issues ADD COLUMN "+c+" INTEGER")}catch(e){}
   // The session secret is kept in the database so logins survive restarts on hosts with temporary disks.
   SECRET=process.env.SESSION_SECRET||(await one("SELECT v FROM meta WHERE k='secret'"))?.v;
   if(!SECRET){await q("INSERT OR IGNORE INTO meta VALUES('secret',?)",[crypto.randomBytes(32).toString("hex")]);SECRET=(await one("SELECT v FROM meta WHERE k='secret'")).v}
@@ -58,7 +60,7 @@ const tries=new Map(),limit=(req,res,next)=>{const n=(tries.get(req.ip)||0)+1;tr
   n>30?res.status(429).json({error:"Too many attempts. Please try again in a few minutes."}):next()};
 const session=(req,res,id)=>res.cookie("nk",sign(id),{httpOnly:true,sameSite:"lax",secure:req.secure,maxAge:30*864e5});
 
-app.get("/api/me",(req,res)=>res.json({user:req.user&&{id:req.user.id,name:req.user.name,admin:req.user.admin}}));
+app.get("/api/me",(req,res)=>res.json({user:req.user&&{id:req.user.id,name:req.user.name,email:req.user.email,admin:req.user.admin}}));
 app.post("/api/signup",limit,A(async(req,res)=>{
   const name=clean(req.body.name,60),email=clean(req.body.email,120).toLowerCase(),pw=String(req.body.password||"");
   if(name.length<2)return res.status(400).json({error:"Please enter your name."});
@@ -80,7 +82,7 @@ app.post("/api/logout",(req,res)=>{res.clearCookie("nk");res.json({ok:true})});
 let gen=0,PUB=null;
 app.use((req,res,next)=>{if(req.method!=="GET"&&req.path.startsWith("/api/"))res.on("finish",()=>{gen++;PUB=null});next()});
 const ISQL="SELECT i.*,u.name AS uname FROM issues i LEFT JOIN users u ON u.id=i.user_id";
-const mapI=i=>({id:String(i.id),text:i.text,cat:i.cat,loc:i.loc,photo:i.photo,status:i.status,seed:i.seed,sample:!!i.sample,at:i.at,by:i.user_id?String(i.user_id):"seed-"+i.id,byName:i.by_name||i.uname});
+const mapI=i=>({id:String(i.id),text:i.text,cat:i.cat,loc:i.loc,photo:i.photo,status:i.status,seed:i.seed,sample:!!i.sample,at:i.at,by:i.user_id?String(i.user_id):"seed-"+i.id,byName:i.by_name||i.uname,edited:i.edited_at||null});
 const mapC=c=>({id:String(c.id),iid:String(c.issue_id),text:c.text,at:c.at,by:c.user_id?String(c.user_id):"seed-c"+c.id,byName:c.by_name||c.uname});
 async function pack(rows){
   if(!rows.length)return{issues:[],comments:[]};
@@ -118,10 +120,60 @@ app.post("/api/issues",need,A(async(req,res)=>{
   const r=await db.execute({sql:"INSERT INTO issues(user_id,text,cat,loc,photo,at) VALUES(?,?,?,?,?,?)",args:[req.user.id,text,cat,loc,photo,Date.now()]});
   res.json({id:String(r.lastInsertRowid)});
 }));
+// Edit: owner only (comments and supports are untouched). Status: admin only. Delete: owner or admin.
 app.patch("/api/issues/:id",need,A(async(req,res)=>{
-  if(!req.user.admin)return res.status(403).json({error:"Only admins can change status."});
-  if(!STAT.includes(req.body.status))return res.status(400).json({error:"Invalid status."});
-  await q("UPDATE issues SET status=? WHERE id=?",[req.body.status,+req.params.id]);res.json({ok:true});
+  const id=+req.params.id,i=await one("SELECT user_id FROM issues WHERE id=?",[id]);
+  if(!i)return res.status(404).json({error:"Post not found."});
+  const b=req.body;
+  if(b.status!==undefined){
+    if(!req.user.admin)return res.status(403).json({error:"Only admins can change status."});
+    if(!STAT.includes(b.status))return res.status(400).json({error:"Invalid status."});
+    await q("UPDATE issues SET status=?,resolved_at=? WHERE id=? AND status<>?",[b.status,b.status==="done"?Date.now():null,id,b.status]);
+  }else{
+    if(i.user_id!==req.user.id)return res.status(403).json({error:"You can only edit your own posts."});
+    const text=clean(b.text,600),loc=clean(b.loc,120);
+    if(text.length<10||loc.length<3||!CATS.includes(b.cat))return res.status(400).json({error:"Please complete the description, category and location."});
+    await q("UPDATE issues SET text=?,cat=?,loc=?,edited_at=? WHERE id=? AND (text<>? OR cat<>? OR loc<>?)",[text,b.cat,loc,Date.now(),id,text,b.cat,loc]);
+  }
+  res.json({ok:true});
+}));
+app.delete("/api/issues/:id",need,A(async(req,res)=>{
+  const id=+req.params.id,i=await one("SELECT user_id,photo FROM issues WHERE id=?",[id]);
+  if(!i)return res.json({ok:true});
+  if(i.user_id!==req.user.id&&!req.user.admin)return res.status(403).json({error:"You can only delete your own posts."});
+  await db.batch([{sql:"DELETE FROM comments WHERE issue_id=?",args:[id]},{sql:"DELETE FROM supports WHERE issue_id=?",args:[id]},{sql:"DELETE FROM issues WHERE id=?",args:[id]},
+    ...(i.photo?[{sql:"DELETE FROM photos WHERE id=? AND NOT EXISTS(SELECT 1 FROM issues WHERE photo=?)",args:[i.photo.slice(7),i.photo]}]:[])],"write");
+  res.json({ok:true});
+}));
+app.patch("/api/me",need,A(async(req,res)=>{
+  const name=clean(req.body.name,60);if(name.length<2)return res.status(400).json({error:"Please enter your name."});
+  if(name!==req.user.name)await q("UPDATE users SET name=? WHERE id=?",[name,req.user.id]);res.json({ok:true});
+}));
+app.post("/api/password",need,limit,A(async(req,res)=>{
+  const u=await one("SELECT hash FROM users WHERE id=?",[req.user.id]),nw=String(req.body.next||"");
+  if(!bcrypt.compareSync(String(req.body.current||""),u.hash))return res.status(401).json({error:"Current password is incorrect."});
+  if(nw.length<8||nw.length>100)return res.status(400).json({error:"New password must be 8 or more characters."});
+  await q("UPDATE users SET hash=? WHERE id=?",[bcrypt.hashSync(nw,10),req.user.id]);res.json({ok:true});
+}));
+// Insights: real records only (sample reports excluded), computed at most once per 5 minutes per range.
+const INS=new Map();
+app.get("/api/insights",A(async(req,res)=>{
+  const days=[30,90,0].includes(+req.query.days)?+req.query.days:30,c=INS.get(days);
+  if(c&&Date.now()-c.updated<3e5)return res.json(c);
+  const now=Date.now(),W=6048e5,since=days?now-days*864e5:0;
+  const [rows,sup,wk]=await Promise.all([
+    q("SELECT id,cat,loc,status,text,at FROM issues WHERE sample=0 AND at>=?",[since]),
+    q("SELECT s.issue_id,COUNT(*) n FROM supports s JOIN issues i ON i.id=s.issue_id WHERE i.sample=0 AND i.at>=? GROUP BY s.issue_id",[since]),
+    q("SELECT at,resolved_at FROM issues WHERE sample=0 AND (at>=? OR resolved_at>=?)",[now-8*W,now-8*W])]);
+  const n={};sup.forEach(r=>{n[r.issue_id]=r.n});
+  const totals={all:rows.length,await:0,prog:0,done:0},cats={},areas={};
+  rows.forEach(r=>{totals[r.status]++;cats[r.cat]=(cats[r.cat]||0)+1;const a=String(r.loc).split(",").pop().trim(),k=a.toLowerCase();(areas[k]=areas[k]||{name:a,n:0}).n++});
+  const weekly=[];for(let k=7;k>=0;k--){const s0=now-(k+1)*W,e0=now-k*W;weekly.push({start:s0,rep:wk.filter(r=>r.at>=s0&&r.at<e0).length,res:wk.filter(r=>r.resolved_at>=s0&&r.resolved_at<e0).length})}
+  const total=Object.values(n).reduce((a,b)=>a+b,0);
+  const out={updated:now,days,totals,cats:Object.entries(cats).sort((a,b)=>b[1]-a[1]),areas:Object.values(areas).sort((a,b)=>b.n-a.n).slice(0,6),weekly,
+    attention:rows.filter(r=>r.status!=="done").map(r=>({id:String(r.id),text:r.text.slice(0,110),loc:r.loc,at:r.at,n:n[r.id]||0})).sort((a,b)=>b.n-a.n||a.at-b.at).slice(0,5),
+    support:{total,avg:rows.length?+(total/rows.length).toFixed(1):0}};
+  INS.set(days,out);res.json(out);
 }));
 // Replaces this user's set of supported issues. The (user_id, issue_id) primary key makes duplicates impossible.
 app.put("/api/supports/me",need,A(async(req,res)=>{

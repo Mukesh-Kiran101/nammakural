@@ -26,6 +26,10 @@ minute while it wakes up. No data is lost.
     npm start        # http://localhost:3000  (uses a local file database in ./data)
 
 ## Notes
+- Installable on Android (PWA): manifest, icons, service worker. Open the site in Chrome, then menu > Install app.
+- Users can edit and delete their own posts; admins (ADMIN_EMAILS) can delete any post and change status.
+- Insights tab uses real records only and is cached for 5 minutes.
+- Light/dark theme is saved per device.
 - One support per person per issue is enforced by a database primary key.
 - Passwords are hashed with bcrypt; sessions are signed, httpOnly cookies.
 - Photos are resized in the browser (about 1200px) and stored in the database.
