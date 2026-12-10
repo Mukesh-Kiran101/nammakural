@@ -305,7 +305,7 @@ function authSheet(mode){
 /* Routing and boot */
 function route(){document.getElementById("app").dataset.v="";const v=location.hash.slice(1);view=["home","explore","insights","settings","about"].includes(v)?v:"home";render();scrollTo(0,0)}
 addEventListener("hashchange",route);
-document.getElementById("postbtn").addEventListener("click",openSheet);
+document.getElementById("postbtn").addEventListener("click",()=>openSheet());
 document.addEventListener("focusout",()=>{if(dirty)setTimeout(render,0)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.getElementById("sheet").classList.remove("on")});
 
