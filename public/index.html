@@ -4,12 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NammaKural – நம்ம குரல்</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121315" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<script>try{var t=localStorage.getItem("nk-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;500;600;700&display=swap">
 <style>
-:root{--brand:#6E1F2E;--accent:#6E1F2E;--bg:#FBF5E8;--card:#FFFDF8;--ink:#2A1A1D;--mute:#6F5D5F;--line:#E8DCC6;--saf:#8A5A00;--safbg:#F6E6BF;--leaf:#3F6A28;--leafbg:#DDEBCF;
+:root{--brand:#9B1C31;--accent:#9B1C31;--bg:#FFFFFF;--card:#F7F7F8;--ink:#111827;--mute:#5B6472;--line:#E3E5E9;--saf:#92400E;--safbg:#FEF3C7;--leaf:#166534;--leafbg:#DCFCE7;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--brand:#8E2A3D;--accent:#EBA3AF;--bg:#1C1416;--card:#271B1E;--ink:#F4EBE2;--mute:#BBA9A9;--line:#3C2B2F;--saf:#E5B04A;--safbg:#4A3612;--leaf:#9CC77B;--leafbg:#26391A;color-scheme:dark}}
-:root[data-theme="dark"]{--brand:#8E2A3D;--accent:#EBA3AF;--bg:#1C1416;--card:#271B1E;--ink:#F4EBE2;--mute:#BBA9A9;--line:#3C2B2F;--saf:#E5B04A;--safbg:#4A3612;--leaf:#9CC77B;--leafbg:#26391A;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--brand:#B4233B;--accent:#FB7185;--bg:#121315;--card:#1C1D20;--ink:#F3F4F6;--mute:#A1A8B3;--line:#2E3036;--saf:#FBBF24;--safbg:#3A2C0A;--leaf:#4ADE80;--leafbg:#10301C;color-scheme:dark}}
+:root[data-theme="dark"]{--brand:#B4233B;--accent:#FB7185;--bg:#121315;--card:#1C1D20;--ink:#F3F4F6;--mute:#A1A8B3;--line:#2E3036;--saf:#FBBF24;--safbg:#3A2C0A;--leaf:#4ADE80;--leafbg:#10301C;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hind Madurai",system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -67,12 +72,22 @@ nav a[aria-current=page]{color:var(--accent);box-shadow:inset 0 3px var(--brand)
 @media (prefers-color-scheme:dark){.err{color:#F2A29B}}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:20;font-size:15px;display:none;max-width:90%}
 .about h2{color:var(--accent);margin:22px 0 6px;font-size:21px}.about p,.about li{margin:6px 0}
+header{position:relative}.card{position:relative}
+.tb{position:absolute;right:0;top:20px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:20px;color:var(--ink)}
+.dots{background:none;border:0;font-size:24px;line-height:1;width:44px;height:44px;margin:-8px -8px 0 0;cursor:pointer;color:var(--mute)}
+.menu{position:absolute;right:14px;top:58px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:4;overflow:hidden}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 22px;min-width:140px;cursor:pointer;font-weight:600}
+.bar{display:grid;grid-template-columns:120px 1fr 34px;gap:8px;align-items:center;margin:8px 0;font-size:15px}.bar i{height:10px;border-radius:6px;background:var(--brand);display:block}.bar b{text-align:right}
+.wk{display:flex;gap:6px;align-items:flex-end;height:110px;margin:10px 0 4px}.wk div{flex:1;display:flex;gap:2px;align-items:flex-end;height:100%}.wk i{flex:1;border-radius:4px 4px 0 0;min-height:2px}
+.lg{font-size:14px;color:var(--mute)}.lg span{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px}
+.about label{display:block;font-weight:600;margin:12px 0 4px}.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
  <div class="kolam" aria-hidden="true"></div>
+ <button id="themebtn" class="tb" aria-label="Switch between light and dark theme">◐</button>
  <div class="brand"><h1>NammaKural</h1><span lang="ta">நம்ம குரல்</span></div>
  <p class="tag">One Voice. Collective Action. Better India.</p>
  <div id="acct" class="sub"></div>
@@ -80,7 +95,7 @@ nav a[aria-current=page]{color:var(--accent);box-shadow:inset 0 3px var(--brand)
 <main id="app" aria-live="polite"></main>
 </div>
 <button class="btn post" id="postbtn">＋ Post a problem</button>
-<nav aria-label="Main"><a href="#home">Home</a><a href="#explore">Explore</a><a href="#about">About</a></nav>
+<nav aria-label="Main"><a href="#home">Home</a><a href="#explore">Explore</a><a href="#insights">Insights</a><a href="#settings">Settings</a></nav>
 <div id="sheet" role="dialog" aria-modal="true" aria-label="Post a problem"></div>
 <div id="toast" role="status"></div>
 <script src="/shim.js"></script>
@@ -88,9 +103,9 @@ nav a[aria-current=page]{color:var(--accent);box-shadow:inset 0 3px var(--brand)
 const CATS=[["roads","Roads and Footpaths","🛣️"],["water","Water and Drainage","💧"],["light","Street Lighting","💡"],["waste","Waste Management","🗑️"],["public","Public Facilities","🏛️"],["other","Other Civic Issues","📍"]];
 const ST={await:"● Awaiting Attention",prog:"◐ In Progress",done:"✓ Resolved"};
 let db=null,user=null,assets=null,me=null,canEdit=false,issues=[],comments=[],supports={},names={};
-let loaded=false,failed=false,view="home",tab="nearby",filt="recent",cat="all",open=new Set(),dirty=false;
+let loaded=false,failed=false,view="home",tab="nearby",filt="recent",cat="all",open=new Set(),dirty=false,menuId=null,dip=null;
 
-function h(t,a={},...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(n,v===true?"":v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
+function h(t,a={},...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n.startsWith("aria-")&&typeof v==="boolean")e.setAttribute(n,String(v));else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(n,v===true?"":v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
 const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
 const nm=x=>x.byName||names[x.by]||"A neighbour";
 const cnt=i=>(i.seed||0)+(i.n||0)-(i.m?1:0)+(mine(i)?1:0);
@@ -111,13 +126,14 @@ async function addComment(i,input){
 async function setStatus(i,v){try{await db.doc("issues/"+i.id).update({status:v})}catch(e){toast("Only editors can change status.")}}
 
 function card(i){
-  const c=CATS.find(x=>x[0]===i.cat)||CATS[5],n=cnt(i),on=mine(i),cm=comments.filter(x=>x.iid===i.id).sort((a,b)=>a.at-b.at),isOpen=open.has(i.id);
+  const c=CATS.find(x=>x[0]===i.cat)||CATS[5],n=cnt(i),on=mine(i),cm=comments.filter(x=>x.iid===i.id).sort((a,b)=>a.at-b.at),isOpen=open.has(i.id),own=!!(me&&i.by===me),adm=canEdit;
   const inp=h("input",{class:"cin",placeholder:"Add a helpful comment",maxlength:400,"aria-label":"Comment"});
   return h("article",{class:"card"},
     h("div",{class:"who"},h("span",{class:"av","aria-hidden":"true"},nm(i)[0].toUpperCase()),
-      h("div",{},h("b",{},nm(i)),h("div",{class:"sub"},"📍 "+i.loc),h("div",{class:"sub"},ago(i.at))),
-      h("span",{class:"st s-"+(i.status||"await")},ST[i.status]||ST.await)),
-    h("span",{class:"cat"},c[2]+" "+c[1]),i.sample?h("span",{class:"smp"},"Sample report"):null,
+      h("div",{},h("b",{},nm(i)),h("div",{class:"sub"},"📍 "+i.loc),h("div",{class:"sub"},ago(i.at)+(i.edited?" (edited)":""))),
+      own||adm?h("button",{class:"dots","aria-label":"Post options","aria-haspopup":"menu","aria-expanded":menuId===i.id,onclick:e=>{e.stopPropagation();menuId=menuId===i.id?null:i.id;render()}},"⋯"):null),
+    menuId===i.id?h("div",{class:"menu",role:"menu"},own?h("button",{role:"menuitem",onclick:()=>{menuId=null;openSheet(i)}},"Edit"):null,h("button",{role:"menuitem",onclick:()=>{menuId=null;confirmDel(i)}},"Delete")):null,
+    h("span",{class:"cat"},c[2]+" "+c[1]),h("span",{class:"st s-"+(i.status||"await"),style:"display:inline-block;margin-top:12px"},ST[i.status]||ST.await),i.sample?h("span",{class:"smp"},"Sample report"):null,
     h("p",{},i.text),
     i.photo?h("img",{src:i.photo,alt:"Photo of the reported issue",loading:"lazy"}):null,
     h("div",{class:"act"},
@@ -138,12 +154,16 @@ function pulse(){
 const byNew=(a,b)=>b.at-a.at;
 
 function render(){
-  if(document.activeElement&&document.activeElement.classList.contains("cin")){dirty=true;return}
+  const app0=document.getElementById("app");
+  if(document.activeElement&&document.activeElement.matches&&document.activeElement.matches(".cin,#app input")){dirty=true;return}
+  if(view==="settings"&&app0.dataset.v==="settings"&&!render.force)return;
   dirty=false;
-  const app=document.getElementById("app");app.replaceChildren();
+  const app=document.getElementById("app");app.replaceChildren();app.dataset.v=view;
   document.querySelectorAll("nav a").forEach(a=>a.getAttribute("href")==="#"+view?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
-  document.getElementById("postbtn").style.display=view==="about"?"none":"";
+  document.getElementById("postbtn").style.display=["about","settings","insights"].includes(view)?"none":"";
   if(view==="about")return app.append(about());
+  if(view==="settings")return app.append(settings());
+  if(view==="insights")return app.append(insights());
   if(!db&&loaded===false&&!failed)app.append(h("div",{class:"empty"},"Loading reports…"));
   if(failed)app.append(h("div",{class:"note"},"Couldn’t load reports. Check your connection and reopen this page."));
   else if(!db&&window.claudeChecked)app.append(h("div",{class:"note"},"Reports could not be loaded right now."));
@@ -177,33 +197,93 @@ function about(){
 
 /* Post sheet */
 let photo=null;
-function openSheet(){
+function openSheet(ed){
   if(!me)return authSheet();
   photo=null;
   const sh=document.getElementById("sheet");
   const txt=h("textarea",{rows:4,maxlength:600,placeholder:"What is the problem? Where exactly is it?",id:"f-t"});
   const ct=h("select",{id:"f-c"},h("option",{value:""},"Choose a category"),CATS.map(c=>h("option",{value:c[0]},c[2]+" "+c[1])));
   const loc=h("input",{id:"f-l",maxlength:120,placeholder:"Street, area, city"});
+  if(ed){txt.value=ed.text;ct.value=ed.cat;loc.value=ed.loc}
   const prev=h("img",{alt:"Photo preview",style:"display:none;margin-top:8px;max-height:200px;border-radius:12px"});
   const file=h("input",{type:"file",accept:"image/*",id:"f-p",onchange:e=>{const f=e.target.files[0];photo=f||null;if(f){prev.src=URL.createObjectURL(f);prev.style.display="block"}else prev.style.display="none"}});
   const er=h("div",{class:"err",role:"alert"});
-  const go=h("button",{class:"btn",type:"submit"},"Publish");
+  const go=h("button",{class:"btn",type:"submit"},ed?"Save changes":"Publish");
   const close=()=>sh.classList.remove("on");
   const form=h("form",{onsubmit:async e=>{
     e.preventDefault();const t=txt.value.trim(),l=loc.value.trim();
     if(t.length<10)return er.textContent="Please describe the problem in at least 10 characters.";
     if(!ct.value)return er.textContent="Please choose a category.";
     if(l.length<3)return er.textContent="Please add the location.";
-    er.textContent="";go.disabled=true;go.textContent="Publishing…";
+    er.textContent="";go.disabled=true;go.textContent=ed?"Saving…":"Publishing…";
+    if(ed){try{await db.doc("issues/"+ed.id).update({text:t,cat:ct.value,loc:l});close();toast("Post updated.")}catch(x){er.textContent=x.message||"Couldn’t save changes."}go.disabled=false;go.textContent="Save changes";return}
     let url=null;
     if(photo&&assets){try{url=(await assets.upload(photo)).url}catch(x){toast("Photo couldn’t be uploaded. Posting without it.")}}
     try{await db.collection("issues").add({text:t,cat:ct.value,loc:l,photo:url,by:me,at:Date.now(),status:"await",seed:0});close();view="home";tab="nearby";location.hash="home";toast("Published. Thank you for raising your voice.")}
     catch(x){er.textContent="Couldn’t publish. Please try again."}
     go.disabled=false;go.textContent="Publish";
-  }},h("label",{for:"f-t"},"What’s the problem?"),txt,h("label",{for:"f-c"},"Category"),ct,h("label",{for:"f-l"},"Location"),loc,h("label",{for:"f-p"},"Photo (optional)"),file,prev,er,
+  }},h("label",{for:"f-t"},"What’s the problem?"),txt,h("label",{for:"f-c"},"Category"),ct,h("label",{for:"f-l"},"Location"),loc,ed?null:[h("label",{for:"f-p"},"Photo (optional)"),file,prev],er,
     h("div",{class:"row",style:"margin-top:8px;justify-content:flex-end"},h("button",{class:"lk",type:"button",onclick:close},"Cancel"),go));
-  sh.replaceChildren(h("div",{class:"pane"},h("h2",{},"Post a problem"),form));
+  sh.replaceChildren(h("div",{class:"pane"},h("h2",{},ed?"Edit post":"Post a problem"),form));
   sh.onclick=e=>{if(e.target===sh)close()};sh.classList.add("on");txt.focus();
+}
+
+/* Theme, install, delete */
+const effDark=()=>document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
+function setTheme(t){const r=document.documentElement;if(t==="auto")delete r.dataset.theme;else r.dataset.theme=t;
+  try{t==="auto"?localStorage.removeItem("nk-theme"):localStorage.setItem("nk-theme",t)}catch(e){}render.force=true;render();render.force=false}
+document.getElementById("themebtn").addEventListener("click",()=>setTheme(effDark()?"light":"dark"));
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();dip=e;if(view==="settings"){render.force=true;render();render.force=false}});
+addEventListener("appinstalled",()=>{dip=null});
+document.addEventListener("click",e=>{if(menuId&&!e.target.closest(".menu")){menuId=null;render()}});
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+function confirmDel(i){
+  const sh=document.getElementById("sheet"),close=()=>sh.classList.remove("on");
+  sh.replaceChildren(h("div",{class:"pane"},h("h2",{},"Delete this post?"),h("p",{},"Its comments and support are removed too. This can’t be undone."),
+    h("div",{class:"row",style:"justify-content:flex-end;align-items:center"},h("button",{class:"lk",onclick:close},"Cancel"),
+      h("button",{class:"btn",style:"background:#B3261E",onclick:async()=>{try{await db.doc("issues/"+i.id).delete();close();toast("Post deleted.")}catch(e){toast(e.message||"Couldn’t delete.")}}},"Delete"))));
+  sh.onclick=e=>{if(e.target===sh)close()};sh.classList.add("on");
+}
+/* Settings */
+function settings(){
+  const u=who(),cur=document.documentElement.dataset.theme||"auto",s=h("section",{class:"about"});
+  s.append(h("h2",{},"Appearance"),h("div",{class:"chips",style:"margin:8px 0"},[["light","Light"],["dark","Dark"],["auto","Match my phone"]].map(([k,l])=>h("button",{"aria-pressed":cur===k,onclick:()=>setTheme(k)},l))),
+    h("h2",{},"Install app"),dip?h("button",{class:"btn",onclick:async()=>{dip.prompt();try{await dip.userChoice}catch(e){}dip=null;render.force=true;render();render.force=false}},"Install NammaKural"):h("p",{},"To install, open your browser menu and choose Install app or Add to Home screen."),
+    h("h2",{},"Account"));
+  if(!u)s.append(h("p",{},"Sign in to manage your account."),h("button",{class:"btn",onclick:()=>authSheet()},"Sign in"));
+  else{
+    const nmI=h("input",{id:"s-n",value:u.name,maxlength:60}),cu=h("input",{id:"s-c",type:"password",autocomplete:"current-password"}),nw=h("input",{id:"s-w",type:"password",minlength:8,autocomplete:"new-password"});
+    s.append(h("label",{for:"s-n"},"Name"),h("div",{class:"row"},nmI,h("button",{class:"btn",onclick:async()=>{try{await NK.api("PATCH","/api/me",{name:nmI.value});toast("Name updated.");setTimeout(()=>location.reload(),700)}catch(e){toast(e.message)}}},"Save")),
+      h("p",{class:"sub"},"Email: "+u.email+". It is private and never shown to others."),
+      h("div",{class:"box"},h("label",{for:"s-c",style:"margin-top:0"},"Current password"),cu,h("label",{for:"s-w"},"New password (8 or more characters)"),nw,
+        h("button",{class:"btn",style:"margin-top:12px",onclick:async()=>{try{await NK.api("POST","/api/password",{current:cu.value,next:nw.value});cu.value=nw.value="";toast("Password changed.")}catch(e){toast(e.message)}}},"Change password")),
+      h("button",{class:"lk",onclick:logout},"Log out"));
+  }
+  s.append(h("h2",{},"Privacy"),h("p",{},"Your name is shown on your posts and comments. Your email and password are never shown. You can delete your own posts at any time."),about());
+  return s;
+}
+/* Insights */
+let ins=null,insDays=30,insBusy=false;
+async function loadIns(){try{ins=await NK.api("GET","/api/insights?days="+insDays)}catch(e){ins=null;toast("Couldn’t load insights.")}insBusy=false;render.force=true;render();render.force=false}
+function bars(rows,max){return rows.map(([l,n])=>h("div",{class:"bar"},h("span",{},l),h("i",{style:"width:"+Math.max(4,Math.round(n/max*100))+"%"}),h("b",{},String(n))))}
+function insights(){
+  const s=h("section",{});
+  s.append(h("div",{class:"chips"},[[30,"Last 30 days"],[90,"Last 90 days"],[0,"All time"]].map(([d,l])=>h("button",{"aria-pressed":insDays===d,onclick:()=>{insDays=d;ins=null;insBusy=false;render()}},l))));
+  if(!ins){if(!insBusy){insBusy=true;setTimeout(loadIns,0)}return(s.append(h("div",{class:"empty"},"Loading insights…")),s)}
+  const t=ins.totals;
+  if(!t.all)return(s.append(h("div",{class:"empty"},"No reports in this period yet. Insights appear as soon as people post.")),s);
+  s.append(h("section",{class:"pulse"},[[t.all,"Total reports"],[t.await,"Pending"],[t.prog,"Ongoing"],[t.done,"Resolved"]].map(([n,l])=>h("div",{},h("b",{},String(n)),h("small",{},l)))));
+  const cn=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+  s.append(h("div",{class:"box"},h("b",{},"Most reported categories"),...bars(ins.cats.map(([k,n])=>[cn[k]||k,n]),ins.cats[0][1])));
+  s.append(h("div",{class:"box"},h("b",{},"Areas with most reports"),...bars(ins.areas.map(a=>[a.name,a.n]),ins.areas[0].n)));
+  const mx=Math.max(1,...ins.weekly.flatMap(w=>[w.rep,w.res]));
+  s.append(h("div",{class:"box"},h("b",{},"Last 8 weeks"),h("div",{class:"wk",role:"img","aria-label":"Weekly reports and resolutions, "+ins.weekly.map(w=>w.rep+" reported, "+w.res+" resolved").join("; ")},
+    ins.weekly.map(w=>h("div",{title:new Date(w.start).toLocaleDateString()},h("i",{style:"background:var(--brand);height:"+Math.round(w.rep/mx*100)+"%"}),h("i",{style:"background:var(--leaf);height:"+Math.round(w.res/mx*100)+"%"})))),
+    h("div",{class:"lg"},h("span",{style:"background:var(--brand)"}),"Reported",h("span",{style:"background:var(--leaf)"}),"Resolved")));
+  s.append(h("div",{class:"box"},h("b",{},"Unresolved issues needing attention"),ins.attention.length?ins.attention.map(a=>h("p",{class:"sub",style:"margin:8px 0;color:var(--ink)"},a.text+" ",h("span",{class:"smp"},"("+a.loc+", "+a.n+" support, "+ago(a.at)+")"))):h("p",{},"Nothing unresolved right now.")));
+  s.append(h("div",{class:"box"},h("b",{},"Community support"),h("p",{style:"margin:6px 0 0"},ins.support.total+" supports given, about "+ins.support.avg+" per report.")),
+    h("p",{class:"lg"},"Based on real reports. Updated "+ago(ins.updated)+"; refreshed at most every 5 minutes."));
+  return s;
 }
 
 /* Account */
@@ -223,7 +303,7 @@ function authSheet(mode){
 }
 
 /* Routing and boot */
-function route(){const v=location.hash.slice(1);view=["home","explore","about"].includes(v)?v:"home";render();scrollTo(0,0)}
+function route(){document.getElementById("app").dataset.v="";const v=location.hash.slice(1);view=["home","explore","insights","settings","about"].includes(v)?v:"home";render();scrollTo(0,0)}
 addEventListener("hashchange",route);
 document.getElementById("postbtn").addEventListener("click",openSheet);
 document.addEventListener("focusout",()=>{if(dirty)setTimeout(render,0)});

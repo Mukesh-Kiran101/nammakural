@@ -13,10 +13,11 @@ const col=n=>({
 });
 const doc=p=>{const[c,id]=p.split("/");return{
   async set(d){if(c==="supports")await j("/api/supports/me",{method:"PUT",body:JSON.stringify(d)});await pull()},
-  async update(d){await j("/api/issues/"+id,{method:"PATCH",body:JSON.stringify(d)});await pull()}}};
+  async update(d){await j("/api/issues/"+id,{method:"PATCH",body:JSON.stringify(d)});await pull()},
+  async delete(){await j("/api/issues/"+id,{method:"DELETE"});await pull()}}};
 async function shrink(f){try{const b=await createImageBitmap(f),s=Math.min(1,1200/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=b.width*s;c.height=b.height*s;c.getContext("2d").drawImage(b,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(x=>r(x||f),"image/jpeg",.8))}catch(e){return f}}
-window.NK={user:()=>me,stats:()=>cache&&cache.stats,auth:(k,b)=>j("/api/"+k,{method:"POST",body:JSON.stringify(b)}),logout:()=>j("/api/logout",{method:"POST",body:"{}"})};
+window.NK={user:()=>me,api:(m,u,b)=>j(u,{method:m,body:b?JSON.stringify(b):undefined}),stats:()=>cache&&cache.stats,auth:(k,b)=>j("/api/"+k,{method:"POST",body:JSON.stringify(b)}),logout:()=>j("/api/logout",{method:"POST",body:"{}"})};
 window.claude={use:async n=>{await meP;
   if(n==="db")return{collection:col,doc};
   if(n==="user")return{id:async()=>me?String(me.id):null,canEdit:async()=>!!(me&&me.admin),profiles:async()=>({})};
