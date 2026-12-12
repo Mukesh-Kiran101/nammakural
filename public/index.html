@@ -80,7 +80,7 @@ header{position:relative}.card{position:relative}
 .bar{display:grid;grid-template-columns:120px 1fr 34px;gap:8px;align-items:center;margin:8px 0;font-size:15px}.bar i{height:10px;border-radius:6px;background:var(--brand);display:block}.bar b{text-align:right}
 .wk{display:flex;gap:6px;align-items:flex-end;height:110px;margin:10px 0 4px}.wk div{flex:1;display:flex;gap:2px;align-items:flex-end;height:100%}.wk i{flex:1;border-radius:4px 4px 0 0;min-height:2px}
 .lg{font-size:14px;color:var(--mute)}.lg span{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px}
-.about label{display:block;font-weight:600;margin:12px 0 4px}.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
+a{color:var(--accent)}.about label{display:block;font-weight:600;margin:12px 0 4px}.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
 </style>
 </head>
 <body>
@@ -103,7 +103,7 @@ header{position:relative}.card{position:relative}
 const CATS=[["roads","Roads and Footpaths","🛣️"],["water","Water and Drainage","💧"],["light","Street Lighting","💡"],["waste","Waste Management","🗑️"],["public","Public Facilities","🏛️"],["other","Other Civic Issues","📍"]];
 const ST={await:"● Awaiting Attention",prog:"◐ In Progress",done:"✓ Resolved"};
 let db=null,user=null,assets=null,me=null,canEdit=false,issues=[],comments=[],supports={},names={};
-let loaded=false,failed=false,view="home",tab="nearby",filt="recent",cat="all",open=new Set(),dirty=false,menuId=null,dip=null;
+let loaded=false,failed=false,view="home",tab="nearby",filt="recent",cat="all",open=new Set(),dirty=false,menuId=null,dip=null,q="",stat="all";
 
 function h(t,a={},...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n.startsWith("aria-")&&typeof v==="boolean")e.setAttribute(n,String(v));else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(n,v===true?"":v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
 const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
@@ -131,8 +131,8 @@ function card(i){
   return h("article",{class:"card"},
     h("div",{class:"who"},h("span",{class:"av","aria-hidden":"true"},nm(i)[0].toUpperCase()),
       h("div",{},h("b",{},nm(i)),h("div",{class:"sub"},"📍 "+i.loc),h("div",{class:"sub"},ago(i.at)+(i.edited?" (edited)":""))),
-      own||adm?h("button",{class:"dots","aria-label":"Post options","aria-haspopup":"menu","aria-expanded":menuId===i.id,onclick:e=>{e.stopPropagation();menuId=menuId===i.id?null:i.id;render()}},"⋯"):null),
-    menuId===i.id?h("div",{class:"menu",role:"menu"},own?h("button",{role:"menuitem",onclick:()=>{menuId=null;openSheet(i)}},"Edit"):null,h("button",{role:"menuitem",onclick:()=>{menuId=null;confirmDel(i)}},"Delete")):null,
+      me?h("button",{class:"dots","aria-label":"Post options","aria-haspopup":"menu","aria-expanded":menuId===i.id,onclick:e=>{e.stopPropagation();menuId=menuId===i.id?null:i.id;render()}},"⋯"):null),
+    menuId===i.id?h("div",{class:"menu",role:"menu"},own?h("button",{role:"menuitem",onclick:()=>{menuId=null;openSheet(i)}},"Edit"):null,own||adm?h("button",{role:"menuitem",onclick:()=>{menuId=null;confirmDel(i)}},"Delete"):null,!own?h("button",{role:"menuitem",onclick:()=>{menuId=null;reportSheet(i)}},"Report"):null):null,
     h("span",{class:"cat"},c[2]+" "+c[1]),h("span",{class:"st s-"+(i.status||"await"),style:"display:inline-block;margin-top:12px"},ST[i.status]||ST.await),i.sample?h("span",{class:"smp"},"Sample report"):null,
     h("p",{},i.text),
     i.photo?h("img",{src:i.photo,alt:"Photo of the reported issue",loading:"lazy"}):null,
@@ -153,15 +153,17 @@ function pulse(){
 }
 const byNew=(a,b)=>b.at-a.at;
 
+const rr=()=>{render.force=true;render();render.force=false};
 function render(){
   const app0=document.getElementById("app");
-  if(document.activeElement&&document.activeElement.matches&&document.activeElement.matches(".cin,#app input")){dirty=true;return}
+  if(!render.force&&document.activeElement&&document.activeElement.matches&&document.activeElement.matches(".cin,#app input")){dirty=true;return}
   if(view==="settings"&&app0.dataset.v==="settings"&&!render.force)return;
   dirty=false;
   const app=document.getElementById("app");app.replaceChildren();app.dataset.v=view;
   document.querySelectorAll("nav a").forEach(a=>a.getAttribute("href")==="#"+view?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
-  document.getElementById("postbtn").style.display=["about","settings","insights"].includes(view)?"none":"";
+  document.getElementById("postbtn").style.display=["about","settings","insights","terms","privacy"].includes(view)?"none":"";
   if(view==="about")return app.append(about());
+  if(view==="terms"||view==="privacy")return app.append(legal(view));
   if(view==="settings")return app.append(settings());
   if(view==="insights")return app.append(insights());
   if(!db&&loaded===false&&!failed)app.append(h("div",{class:"empty"},"Loading reports…"));
@@ -174,12 +176,13 @@ function render(){
     if(tab==="following")l=l.filter(i=>me&&(i.by===me||mine(i)||comments.some(c=>c.iid===i.id&&c.by===me)));
     app.append(...feed(l,tab==="nearby"?"No reports yet. Be the first to post a problem in your area.":"Issues you report, support or comment on will appear here."));
   }else{
-    const sel=h("select",{"aria-label":"Category",onchange:e=>{cat=e.target.value;render()}},h("option",{value:"all"},"All categories"),CATS.map(c=>h("option",{value:c[0],selected:cat===c[0]},c[1])));
-    app.append(h("div",{class:"chips"},[["recent","Recently reported"],["top","Most supported"],["done","Resolved"]].map(([k,l])=>h("button",{"aria-pressed":filt===k,onclick:()=>{filt=k;render()}},l)),sel));
-    let l=issues.filter(i=>cat==="all"||i.cat===cat);
-    if(filt==="done")l=l.filter(i=>i.status==="done");
-    l.sort(filt==="top"?(a,b)=>cnt(b)-cnt(a):byNew);
-    app.append(...feed(l,"Nothing here yet."));
+    const sel=h("select",{"aria-label":"Category",onchange:e=>{cat=e.target.value;rr()}},h("option",{value:"all"},"All categories"),CATS.map(c=>h("option",{value:c[0],selected:cat===c[0]},c[1])));
+    app.append(h("div",{class:"chips"},[["recent","Recently reported"],["top","Most supported"],["done","Resolved"]].map(([k,l])=>h("button",{"aria-pressed":filt===k,onclick:()=>{filt=k;rr()}},l)),sel));
+    const box=h("div"),fill=()=>{const qq=q.trim().toLowerCase();let l=issues.filter(i=>(cat==="all"||i.cat===cat)&&(stat==="all"||(i.status||"await")===stat)&&(!qq||(i.text+" "+i.loc).toLowerCase().includes(qq)));
+      if(filt==="done")l=l.filter(i=>i.status==="done");l.sort(filt==="top"?(a,b)=>cnt(b)-cnt(a):byNew);box.replaceChildren(...feed(l,q||stat!=="all"||cat!=="all"?"No matching reports.":"Nothing here yet."))};
+    const srch=h("input",{type:"search",value:q,placeholder:"Search by words or place",maxlength:60,"aria-label":"Search reports",oninput:e=>{q=e.target.value;fill()}}),
+      ss=h("select",{"aria-label":"Status",style:"width:auto",onchange:e=>{stat=e.target.value;rr()}},h("option",{value:"all"},"Any status"),Object.entries(ST).map(([k,v])=>h("option",{value:k,selected:stat===k},v)));
+    app.append(h("div",{class:"row",style:"margin-bottom:12px"},srch,ss),box);fill();
   }
 }
 
@@ -260,6 +263,14 @@ function settings(){
       h("button",{class:"lk",onclick:logout},"Log out"));
   }
   s.append(h("h2",{},"Privacy"),h("p",{},"Your name is shown on your posts and comments. Your email and password are never shown. You can delete your own posts at any time."),about());
+  if(u){const pwd=h("input",{type:"password",id:"s-d",autocomplete:"current-password"});
+    s.append(h("h2",{},"Delete account"),h("div",{class:"box"},h("p",{class:"sub",style:"margin-top:0"},"Permanently deletes your account and everything you posted: your reports, comments and supports. This can’t be undone."),h("label",{for:"s-d",style:"margin-top:0"},"Confirm with your password"),pwd,
+      h("button",{class:"btn",style:"background:#B3261E;margin-top:12px",onclick:async()=>{try{await NK.api("DELETE","/api/me",{password:pwd.value});location.href="/"}catch(e){toast(e.message)}}},"Delete my account")))}
+  if(u&&u.admin){const fb=h("div",{class:"box"},h("b",{},"Admin: reported posts"),h("p",{class:"sub"},"Loading…"));s.append(fb);
+    NK.api("GET","/api/admin/flags").then(r=>fb.replaceChildren(h("b",{},"Admin: reported posts"),...(r.flags.length?r.flags.map(f=>h("div",{style:"margin:12px 0"},h("p",{style:"margin:0"},f.text.slice(0,120)),h("p",{class:"sub",style:"margin:2px 0"},f.n+" report(s): "+f.reasons+" in "+f.loc),
+      h("div",{class:"row"},h("button",{class:"lk",onclick:async()=>{await NK.api("POST","/api/admin/flags/"+f.id+"/dismiss");location.reload()}},"Dismiss"),h("button",{class:"lk",style:"color:#B3261E",onclick:async()=>{await db.doc("issues/"+f.id).delete();location.reload()}},"Delete post")))):[h("p",{class:"sub"},"No reported posts.")]),
+      h("p",{class:"sub",style:"margin-top:12px"},"Photos stored: "+r.usage.photoMb+" MB of about 5,000 MB free storage. "+r.usage.users+" accounts, "+r.usage.issues+" reports. Turso’s Usage page shows monthly reads."))).catch(()=>{})}
+  s.append(h("div",{class:"row",style:"margin:28px 0 8px;flex-wrap:wrap"},h("button",{class:"btn",onclick:()=>{location.hash="terms"}},"Terms of Service"),h("button",{class:"btn",onclick:()=>{location.hash="privacy"}},"Privacy Policy")));
   return s;
 }
 /* Insights */
@@ -286,6 +297,48 @@ function insights(){
   return s;
 }
 
+/* Modal, legal pages, reporting */
+const closeSheet=()=>document.getElementById("sheet").classList.remove("on");
+function modal(title,...k){const sh=document.getElementById("sheet");sh.replaceChildren(h("div",{class:"pane"},h("h2",{},title),...k));sh.onclick=e=>{if(e.target===sh)closeSheet()};sh.classList.add("on");return closeSheet}
+let cfg={};
+const LEGAL={
+terms:["Terms of Service",[
+["1. About NammaKural","NammaKural is an independent, non-commercial community platform where people report and follow public infrastructure problems. It is not a government service and is not affiliated with, endorsed by, or acting for any government body."],
+["2. Who can use it","You must be 18 or older. You are responsible for your account and for keeping your password safe, and you agree to give accurate details."],
+["3. Your content","You keep ownership of what you post. By posting, you let NammaKural store and display it on the platform so the service can work. Only post what you have the right to share. Do not post unlawful, hateful, defamatory or deliberately misleading content, other people’s private details such as phone numbers or home addresses, or photos that identify private individuals without their consent."],
+["4. Reports may be unverified","Reports and comments are written by community members. NammaKural does not verify them and does not promise they are accurate, complete or up to date. Support counts show community concern, not proof."],
+["5. No promise of government action","Posting here does not send your report to any authority and does not guarantee that anyone will act on it. Status labels are set by the platform’s admins and may lag behind what is happening on the ground."],
+["6. Moderation","We may remove content, or suspend or close accounts, that break these terms or put others at risk. You can report a post from its menu."],
+["7. Third-party services","NammaKural depends on outside providers for hosting and for storing data. They may have downtime, usage limits or quota restrictions, and data can be lost. We cannot promise uninterrupted service or that content will never be lost, so keep your own copy of anything important."],
+["8. Disclaimers and limits of liability","The service is provided “as is” and “as available”. To the extent the law allows, the operator is not liable for indirect or consequential loss, for loss of data or access, or for the actions or inaction of authorities or other users. Nothing here limits any right or liability that cannot lawfully be limited."],
+["9. Ending your use","You can stop using NammaKural at any time and delete your account in Settings."],
+["10. Changes","We may update these terms. If they change in a material way, we will ask you to accept the new version. We record which version you accepted and when."],
+["11. Governing law","These terms are governed by the laws of India, and the courts in Tamil Nadu have jurisdiction, subject to any rights you have under mandatory law."]]],
+privacy:["Privacy Policy",[
+["1. What we collect","Account details: your name, your email and your password, which is stored only as a one-way hash. Content: the reports, locations, photos, comments and supports you make, and posts you report. A record of which Terms version you accepted and when. Technical: a sign-in cookie that lasts 30 days, your theme choice saved in your browser, and app files cached on your device for offline use. We do not use advertising or tracking tools and we do not sell your data."],
+["2. What other people see","Your name and the reports, comments, photos and locations you write are public. Your email and password are never shown to other users."],
+["3. How we use it","To run the platform: showing the feed, counting supports, keeping accounts secure, moderating content, and producing anonymous community statistics."],
+["4. Where it is stored","Data is stored with outside providers acting for us: a cloud database service (Turso, now part of Supabase) in a region in India, and app hosting (Render). The code is kept on GitHub and holds no user data. These providers have their own terms, and free plans can have limits, downtime or data loss."],
+["5. How long we keep it","Until you delete the content or your account. Copies held by our providers may remain briefly afterwards."],
+["6. Your choices","You can edit or delete your posts, change your name and password, and delete your account from Settings, which removes your account, reports, comments and supports. You can ask for access or correction of your data using the contact details below. Laws such as India’s Digital Personal Data Protection Act, 2023 may give you further rights."],
+["7. Security","We use password hashing, secure connections and access checks. No system is perfectly secure, so we cannot guarantee absolute security."],
+["8. Children","NammaKural is for people aged 18 and over."],
+["9. Changes","We will update this policy when our practices change and show the date above."]]]};
+function legal(k){const[t,secs]=LEGAL[k];return h("section",{class:"about"},h("h2",{style:"font-size:26px"},t),h("p",{class:"lg"},"Last updated: 12 December 2026"),...secs.flatMap(([a,b])=>[h("h2",{},a),h("p",{},b)]),
+  h("h2",{},"Contact"),h("p",{},cfg.contact?"You can reach the operator at "+cfg.contact+".":"The operator’s contact details are published on the NammaKural project page."),h("p",{},h("a",{href:"#settings"},"Back to Settings")))}
+function reportSheet(i){
+  const r=h("select",{"aria-label":"Reason"},[["spam","Spam or advertising"],["abusive","Abusive or hateful"],["private","Shares private information"],["false","Misleading or false"],["other","Something else"]].map(([v,l])=>h("option",{value:v},l)));
+  const close=modal("Report this post",h("p",{class:"sub"},"Tell us what is wrong. An admin will review it."),r,
+    h("div",{class:"row",style:"justify-content:flex-end;align-items:center;margin-top:14px"},h("button",{class:"lk",onclick:()=>close()},"Cancel"),
+      h("button",{class:"btn",onclick:async()=>{try{await NK.api("POST","/api/issues/"+i.id+"/flag",{reason:r.value});close();toast("Thank you. An admin will review it.")}catch(e){toast(e.message)}}},"Send report")));
+}
+function termsGate(){
+  const close=modal("Updated Terms and Privacy Policy",h("p",{},"Please read and accept our updated Terms of Service and Privacy Policy to keep posting and commenting. You must be 18 or older."),
+    h("p",{},h("a",{href:"#terms",onclick:closeSheet},"Terms of Service")," · ",h("a",{href:"#privacy",onclick:closeSheet},"Privacy Policy")),
+    h("div",{class:"row",style:"justify-content:flex-end;align-items:center"},h("button",{class:"lk",onclick:()=>close()},"Not now"),
+      h("button",{class:"btn",onclick:async()=>{try{await NK.api("POST","/api/terms",{accept:true});location.reload()}catch(e){toast(e.message)}}},"I accept")));
+}
+
 /* Account */
 const who=()=>window.NK&&window.NK.user();
 async function logout(){try{await NK.logout()}catch(e){}location.reload()}
@@ -294,16 +347,16 @@ function acct(){const a=document.getElementById("acct"),u=who();a.replaceChildre
 function authSheet(mode){
   const sh=document.getElementById("sheet"),signup=mode==="signup";
   const nmI=h("input",{id:"a-n",maxlength:60,autocomplete:"name"}),em=h("input",{id:"a-e",type:"email",autocomplete:"email"}),pw=h("input",{id:"a-p",type:"password",minlength:8,autocomplete:signup?"new-password":"current-password"});
-  const er=h("div",{class:"err",role:"alert"}),go=h("button",{class:"btn",type:"submit"},signup?"Create account":"Sign in");
-  const form=h("form",{onsubmit:async e=>{e.preventDefault();go.disabled=true;try{await NK.auth(signup?"signup":"login",{name:nmI.value,email:em.value,password:pw.value});location.reload()}catch(x){er.textContent=x.message;go.disabled=false}}},
-    signup?[h("label",{for:"a-n"},"Your name"),nmI]:null,h("label",{for:"a-e"},"Email"),em,h("label",{for:"a-p"},"Password (8 or more characters)"),pw,er,
+  const er=h("div",{class:"err",role:"alert"}),go=h("button",{class:"btn",type:"submit"},signup?"Create account":"Sign in"),acc=h("input",{type:"checkbox",id:"a-t",style:"width:24px;height:24px;margin-top:2px;flex:none"});
+  const form=h("form",{onsubmit:async e=>{e.preventDefault();if(signup&&!acc.checked){er.textContent="Please accept the Terms and Privacy Policy to continue.";return}go.disabled=true;try{await NK.auth(signup?"signup":"login",{name:nmI.value,email:em.value,password:pw.value,accept:signup&&acc.checked});location.reload()}catch(x){er.textContent=x.message;go.disabled=false}}},
+    signup?[h("label",{for:"a-n"},"Your name"),nmI]:null,h("label",{for:"a-e"},"Email"),em,h("label",{for:"a-p"},"Password (8 or more characters)"),pw,signup?h("label",{for:"a-t",style:"display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px"},acc,h("span",{},"I am 18 or older and accept the ",h("a",{href:"#terms",onclick:closeSheet},"Terms of Service")," and ",h("a",{href:"#privacy",onclick:closeSheet},"Privacy Policy"),".")):null,er,
     h("div",{class:"row",style:"margin-top:8px;justify-content:space-between;align-items:center"},h("button",{class:"lk",type:"button",onclick:()=>authSheet(signup?"login":"signup")},signup?"I already have an account":"Create an account"),go));
   sh.replaceChildren(h("div",{class:"pane"},h("h2",{},signup?"Join NammaKural":"Sign in"),h("p",{class:"sub"},"Only your name is shown publicly. Your email stays private."),form));
   sh.onclick=e=>{if(e.target===sh)sh.classList.remove("on")};sh.classList.add("on");(signup?nmI:em).focus();
 }
 
 /* Routing and boot */
-function route(){document.getElementById("app").dataset.v="";const v=location.hash.slice(1);view=["home","explore","insights","settings","about"].includes(v)?v:"home";render();scrollTo(0,0)}
+function route(){document.getElementById("app").dataset.v="";const v=location.hash.slice(1);view=["home","explore","insights","settings","about","terms","privacy"].includes(v)?v:"home";render();scrollTo(0,0)}
 addEventListener("hashchange",route);
 document.getElementById("postbtn").addEventListener("click",()=>openSheet());
 document.addEventListener("focusout",()=>{if(dirty)setTimeout(render,0)});
@@ -320,7 +373,9 @@ async function resolveNames(){
     user=await window.claude.use("user");db=await window.claude.use("db");assets=await window.claude.use("assets");
     window.claudeChecked=true;
     if(user){me=await user.id();canEdit=await user.canEdit()}
-    acct();
+    acct();render.force=true;render();render.force=false;
+    NK.api("GET","/api/config").then(c=>{cfg=c;if(view==="terms"||view==="privacy"){render.force=true;render();render.force=false}}).catch(()=>{});
+    if(me&&who()&&!who().terms)setTimeout(termsGate,700);
     if(!db)return render();
     const t=setTimeout(()=>{if(!loaded){failed=true;render()}},10000);
     const bad=()=>{failed=true;render()};
