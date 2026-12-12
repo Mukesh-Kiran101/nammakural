@@ -81,6 +81,8 @@ header{position:relative}.card{position:relative}
 .wk{display:flex;gap:6px;align-items:flex-end;height:110px;margin:10px 0 4px}.wk div{flex:1;display:flex;gap:2px;align-items:flex-end;height:100%}.wk i{flex:1;border-radius:4px 4px 0 0;min-height:2px}
 .lg{font-size:14px;color:var(--mute)}.lg span{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px}
 a{color:var(--accent)}.about label{display:block;font-weight:600;margin:12px 0 4px}.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
+.chips select{width:auto;flex:1 1 150px;min-width:0}.tb2{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.tb2 th,.tb2 td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.tb2 th{font-weight:600}
+@media print{nav,#postbtn,.tb,#acct,.noprint,.kolam,.chips{display:none!important}.wrap{padding-bottom:0}:root,:root[data-theme]{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#ccc}.box,.pulse{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -274,26 +276,67 @@ function settings(){
   return s;
 }
 /* Insights */
-let ins=null,insDays=30,insBusy=false;
-async function loadIns(){try{ins=await NK.api("GET","/api/insights?days="+insDays)}catch(e){ins=null;toast("Couldn’t load insights.")}insBusy=false;render.force=true;render();render.force=false}
-function bars(rows,max){return rows.map(([l,n])=>h("div",{class:"bar"},h("span",{},l),h("i",{style:"width:"+Math.max(4,Math.round(n/max*100))+"%"}),h("b",{},String(n))))}
+let ins=null,insBusy=false,iq={days:30,cat:"all",status:"all",area:"all",g:""};
+async function loadIns(){try{ins=await NK.api("GET","/api/insights?"+new URLSearchParams(iq))}catch(e){ins=null;toast("Couldn’t load insights.")}insBusy=false;rr()}
+const setIq=(k,v)=>{iq[k]=v;ins=null;insBusy=false;rr()};
+const PAL=["#E4572E","#2E86AB","#F6AE2D","#4CAF50","#9C6ADE","#8D99AE"],HL=["<1d","1–3d","3–7d","7–14d","14–30d","30d+"],PER={day:"daily",week:"weekly",month:"30-day periods",year:"yearly"};
+const raw=t=>{const d=h("div");d.innerHTML=t;return d},bx=(t,...k)=>h("div",{class:"box"},h("b",{},t),...k);
+const pct=(a,b)=>b?Math.round(a/b*100):0,f1=n=>n==null?"n/a":String(Math.round(n*10)/10),dsh=t=>new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"2-digit"});
+const cname=k=>(CATS.find(c=>c[0]===k)||CATS[5]),sw=c=>h("span",{style:"background:"+c+";margin:0 6px 0 0"});
+function legend(parts,tot){return h("div",{class:"lg",style:"flex:1;min-width:150px"},parts.filter(p=>p[1]).map(p=>h("div",{style:"margin:3px 0"},sw(p[2]),p[0]+": "+p[1]+" ("+pct(p[1],tot)+"%)")))}
+function ring(parts,inner){
+  const tot=parts.reduce((a,p)=>a+p[1],0),R=60,C=70;let a0=-Math.PI/2,o="";const P=(a,r)=>[C+r*Math.cos(a),C+r*Math.sin(a)];
+  parts.forEach(([l,v,c])=>{if(!v)return;const a1=a0+v/tot*2*Math.PI-(v===tot?1e-4:0),big=a1-a0>Math.PI?1:0,[x0,y0]=P(a0,R),[x1,y1]=P(a1,R),[x2,y2]=P(a1,inner),[x3,y3]=P(a0,inner);
+    o+=`<path d="M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${inner} ${inner} 0 ${big} 0 ${x3} ${y3}Z" fill="${c}" stroke="var(--card)" stroke-width="1"/>`;a0=a1});
+  return `<svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="${parts.map(p=>p[0]+" "+p[1]).join(", ")}">${o}</svg>`}
+function pareto(c){
+  const tot=c.reduce((a,x)=>a+x[1],0),mx=c[0][1],W=300,bw=W/c.length;let cum=0,bars="",pts=[],dots="";
+  c.forEach(([k,n],i)=>{cum+=n;const x=i*bw+bw*.15,hh=n/mx*95,cx=i*bw+bw/2,cy=120-cum/tot*95;bars+=`<rect x="${x}" y="${120-hh}" width="${bw*.7}" height="${hh}" rx="3" fill="var(--brand)"/><text x="${cx}" y="138" text-anchor="middle" font-size="13">${cname(k)[2]}</text>`;pts.push(cx+","+cy);dots+=`<circle cx="${cx}" cy="${cy}" r="3" fill="var(--saf)"/>`});
+  return `<svg viewBox="0 0 ${W} 146" width="100%" role="img" aria-label="Pareto chart of reports by category, with cumulative share">${bars}<line x1="0" y1="25" x2="${W}" y2="25" stroke="var(--line)" stroke-dasharray="3"/><text x="2" y="21" font-size="9" style="fill:var(--mute)">100%</text><polyline points="${pts.join(" ")}" fill="none" stroke="var(--saf)" stroke-width="2"/>${dots}</svg>`}
+function lineChart(t){
+  const W=300,mx=Math.max(1,...t.flatMap(x=>[x.rep,x.res])),n=t.length,X=i=>n>1?10+i*(W-20)/(n-1):W/2,Y=v=>108-v/mx*90,pl=k=>t.map((x,i)=>X(i)+","+Y(x[k])).join(" "),dt=(k,c)=>t.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x[k])}" r="2.5" fill="${c}"/>`).join("");
+  return `<svg viewBox="0 0 ${W} 130" width="100%" role="img" aria-label="Reports and resolutions over time"><line x1="10" y1="108" x2="${W-10}" y2="108" stroke="var(--line)"/><text x="10" y="10" font-size="9" style="fill:var(--mute)">peak ${mx}</text><polyline points="${pl("rep")}" fill="none" stroke="var(--brand)" stroke-width="2"/><polyline points="${pl("res")}" fill="none" stroke="var(--leaf)" stroke-width="2"/>${dt("rep","var(--brand)")}${dt("res","var(--leaf)")}<text x="10" y="124" font-size="9" style="fill:var(--mute)">${dsh(t[0].s)}</text><text x="${W-10}" y="124" font-size="9" text-anchor="end" style="fill:var(--mute)">${dsh(t[n-1].s)}</text></svg>`}
+function hist(a){const m=Math.max(1,...a);
+  return h("div",{role:"img","aria-label":HL.map((l,i)=>l+": "+a[i]).join(", ")},h("div",{style:"display:flex;gap:6px;align-items:flex-end;height:104px"},a.map(v=>h("div",{style:"flex:1;text-align:center;font-size:12px"},String(v),h("div",{style:"background:var(--brand);border-radius:4px 4px 0 0;min-height:2px;margin-top:2px;height:"+Math.round(v/m*78)+"px"})))),
+    h("div",{style:"display:flex;gap:6px;font-size:11px;color:var(--mute);margin-top:4px"},HL.map(l=>h("div",{style:"flex:1;text-align:center"},l))))}
+function exportCsv(){
+  const T=ins.totals,r=[],add=(...a)=>r.push(a.map(v=>{let x=String(v);if(/^[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'}).join(","));
+  add("NammaKural insights (aggregated, real reports only)");add("Generated",new Date().toISOString());add("Filters",JSON.stringify(iq));add();
+  add("Overview");add("Total",T.all);add("Pending",T.await);add("Ongoing",T.prog);add("Resolved",T.done);add("Resolution rate %",ins.rate);add("Avg resolution days",f1(ins.avgRes));add("Avg age of open reports (days)",f1(ins.avgOpen));add("Community supports",ins.support.total);add();
+  add("Category","Reports","Share %");ins.cats.forEach(([k,n])=>add(cname(k)[1],n,pct(n,T.all)));add();
+  add("Area","Reports","Resolved","Avg supports","Oldest open (days)");ins.areas.forEach(a=>add(a.name,a.n,a.done,f1(a.sup/a.n),Math.round(a.oldest)));add();
+  add("Period start ("+PER[ins.g]+")","Reported","Resolved");ins.trend.forEach(t=>add(new Date(t.s).toISOString().slice(0,10),t.rep,t.res));add();
+  add("Days to resolve","Reports");ins.hist.res.forEach((v,i)=>add(HL[i],v));add();add("Days open (unresolved)","Reports");ins.hist.open.forEach((v,i)=>add(HL[i],v));
+  const a=h("a",{href:URL.createObjectURL(new Blob([r.join("\n")],{type:"text/csv"})),download:"nammakural-insights-"+new Date().toISOString().slice(0,10)+".csv"});document.body.append(a);a.click();a.remove();
+}
 function insights(){
-  const s=h("section",{});
-  s.append(h("div",{class:"chips"},[[30,"Last 30 days"],[90,"Last 90 days"],[0,"All time"]].map(([d,l])=>h("button",{"aria-pressed":insDays===d,onclick:()=>{insDays=d;ins=null;insBusy=false;render()}},l))));
+  const s=h("section",{}),sel=(lb,k,o)=>h("select",{"aria-label":lb,onchange:e=>setIq(k,e.target.value)},o.map(([v,l])=>h("option",{value:v,selected:iq[k]===v},l)));
+  s.append(h("div",{class:"chips noprint"},[[7,"7 days"],[30,"30 days"],[90,"90 days"],[365,"1 year"],[0,"All time"]].map(([d,l])=>h("button",{"aria-pressed":iq.days===d,onclick:()=>setIq("days",d)},l))),
+    h("div",{class:"chips noprint",style:"margin-top:-6px"},sel("Category","cat",[["all","All categories"],...CATS.map(c=>[c[0],c[1]])]),sel("Status","status",[["all","Any status"],...Object.entries(ST)]),
+      sel("Area","area",[["all","All areas"],...(ins?ins.areaOptions:[]).map(a=>[a.toLowerCase(),a])]),sel("Trend period","g",[["","Auto period"],["day","Daily"],["week","Weekly"],["month","Monthly"],["year","Yearly"]])));
   if(!ins){if(!insBusy){insBusy=true;setTimeout(loadIns,0)}return(s.append(h("div",{class:"empty"},"Loading insights…")),s)}
-  const t=ins.totals;
-  if(!t.all)return(s.append(h("div",{class:"empty"},"No reports in this period yet. Insights appear as soon as people post.")),s);
-  s.append(h("section",{class:"pulse"},[[t.all,"Total reports"],[t.await,"Pending"],[t.prog,"Ongoing"],[t.done,"Resolved"]].map(([n,l])=>h("div",{},h("b",{},String(n)),h("small",{},l)))));
-  const cn=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
-  s.append(h("div",{class:"box"},h("b",{},"Most reported categories"),...bars(ins.cats.map(([k,n])=>[cn[k]||k,n]),ins.cats[0][1])));
-  s.append(h("div",{class:"box"},h("b",{},"Areas with most reports"),...bars(ins.areas.map(a=>[a.name,a.n]),ins.areas[0].n)));
-  const mx=Math.max(1,...ins.weekly.flatMap(w=>[w.rep,w.res]));
-  s.append(h("div",{class:"box"},h("b",{},"Last 8 weeks"),h("div",{class:"wk",role:"img","aria-label":"Weekly reports and resolutions, "+ins.weekly.map(w=>w.rep+" reported, "+w.res+" resolved").join("; ")},
-    ins.weekly.map(w=>h("div",{title:new Date(w.start).toLocaleDateString()},h("i",{style:"background:var(--brand);height:"+Math.round(w.rep/mx*100)+"%"}),h("i",{style:"background:var(--leaf);height:"+Math.round(w.res/mx*100)+"%"})))),
-    h("div",{class:"lg"},h("span",{style:"background:var(--brand)"}),"Reported",h("span",{style:"background:var(--leaf)"}),"Resolved")));
-  s.append(h("div",{class:"box"},h("b",{},"Unresolved issues needing attention"),ins.attention.length?ins.attention.map(a=>h("p",{class:"sub",style:"margin:8px 0;color:var(--ink)"},a.text+" ",h("span",{class:"smp"},"("+a.loc+", "+a.n+" support, "+ago(a.at)+")"))):h("p",{},"Nothing unresolved right now.")));
-  s.append(h("div",{class:"box"},h("b",{},"Community support"),h("p",{style:"margin:6px 0 0"},ins.support.total+" supports given, about "+ins.support.avg+" per report.")),
-    h("p",{class:"lg"},"Based on real reports. Updated "+ago(ins.updated)+"; refreshed at most every 5 minutes."));
+  const T=ins.totals;
+  if(!T.all)return(s.append(h("div",{class:"empty"},"No reports match these filters yet.")),s);
+  const stP=[["Pending",T.await,"#F6AE2D"],["Ongoing",T.prog,"#2E86AB"],["Resolved",T.done,"#4CAF50"]],ctP=ins.cats.map(([k,n],i)=>[cname(k)[1],n,PAL[i%PAL.length]]);
+  const card=(n,l)=>h("div",{},h("b",{},String(n)),h("small",{},l)),sup=ins.support;let cum=0,k80=0;ins.cats.forEach(([k,n],i)=>{cum+=n;if(!k80&&cum/T.all>=.8)k80=i+1});
+  s.append(h("section",{class:"pulse"},card(T.all,"Total reports"),card(T.await,"Pending"),card(T.prog,"Ongoing"),card(T.done,"Resolved")),
+    h("section",{class:"pulse"},card(ins.rate+"%","Resolution rate"),card(ins.avgRes==null?"n/a":f1(ins.avgRes)+"d","Avg time to resolve"),card(ins.avgOpen==null?"n/a":f1(ins.avgOpen)+"d","Avg age of open"),card(ins.oldestOpen==null?"n/a":Math.round(ins.oldestOpen)+"d","Oldest open")),
+    bx("Status split",h("div",{class:"row",style:"flex-wrap:wrap;align-items:center"},raw(ring(stP,38)),legend(stP,T.all))),
+    bx("Category share",h("div",{class:"row",style:"flex-wrap:wrap;align-items:center"},raw(ring(ctP,0)),legend(ctP,T.all))),
+    bx("Pareto: which categories cause most reports",raw(pareto(ins.cats)),h("p",{class:"lg",style:"margin:4px 0 0"},k80+" of "+ins.cats.length+" categories account for about 80% of these reports. Bars show reports, the line shows the running total.")),
+    bx("Trend ("+PER[ins.g]+")",raw(lineChart(ins.trend)),h("div",{class:"lg"},sw("var(--brand)"),"Reported",h("span",{style:"background:var(--leaf);margin:0 6px 0 14px"}),"Resolved")),
+    bx("Areas compared",h("div",{style:"overflow-x:auto"},h("table",{class:"tb2"},h("tr",{},["Area","Reports","Resolved","Avg support","Oldest open"].map(x=>h("th",{},x))),
+      ...ins.areas.map(a=>h("tr",{},h("td",{},a.name),h("td",{},String(a.n)),h("td",{},pct(a.done,a.n)+"%"),h("td",{},f1(a.sup/a.n)),h("td",{},a.oldest?Math.round(a.oldest)+" d":"none")))))));
+  const H=ins.heat,mh=Math.max(1,...H.m.flat());
+  s.append(bx("Heatmap: where each problem type is reported",h("div",{style:"overflow-x:auto"},h("table",{class:"tb2"},h("tr",{},h("th",{}),...H.cats.map(k=>h("th",{title:cname(k)[1],style:"text-align:center"},cname(k)[2]))),
+      ...H.areas.map((a,i)=>h("tr",{},h("th",{},a),...H.m[i].map(v=>h("td",{style:"text-align:center;background:color-mix(in srgb,var(--brand) "+Math.round(v/mh*50)+"%,transparent)"},v?String(v):""))))))),
+    bx("How long reports take to resolve",hist(ins.hist.res),h("p",{class:"lg",style:"margin:6px 0 0"},ins.hist.res.reduce((a,b)=>a+b,0)+" resolved reports, grouped by days from report to resolution.")),
+    bx("How long open reports have waited",hist(ins.hist.open),h("p",{class:"lg",style:"margin:6px 0 0"},ins.hist.open.reduce((a,b)=>a+b,0)+" unresolved reports, grouped by age.")),
+    bx("Needs attention: unresolved, most supported first",...(ins.attention.length?ins.attention.map(a=>h("p",{style:"margin:8px 0"},a.text,h("br"),h("span",{class:"sub"},cname(a.cat)[1]+", "+a.loc+": "+a.n+" support, open "+a.days+" d"))):[h("p",{},"Nothing unresolved.")])),
+    bx("Recurring problems (2 or more reports, same area and category)",...(ins.recurring.length?ins.recurring.map(c=>h("p",{style:"margin:6px 0"},cname(c.cat)[1]+" in "+c.area+": "+c.n+" reports")):[h("p",{class:"sub"},"No repeated problems found yet.")])),
+    bx("Community support",h("p",{style:"margin:6px 0 0"},sup.total+" supports in total, about "+sup.avg+" per report. "+sup.share+"% of reports have at least one supporter. Support shows community concern, not severity.")),
+    h("div",{class:"row noprint",style:"flex-wrap:wrap;margin:14px 0"},h("button",{class:"btn",onclick:exportCsv},"Download CSV"),h("button",{class:"btn",onclick:()=>window.print()},"Save as PDF")),
+    h("p",{class:"lg"},"Real reports only; sample reports are excluded. Counts only, no personal details. Areas use the last part of each location, and monthly means 30-day periods. Updated "+ago(ins.updated)+" (refreshed at most every 5 minutes)."));
   return s;
 }
 
