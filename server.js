@@ -192,25 +192,34 @@ app.delete("/api/me",need,limit,A(async(req,res)=>{
   st.push({sql:"DELETE FROM users WHERE id=?",args:[id]});
   await db.batch(st,"write");res.clearCookie("nk");res.json({ok:true});
 }));
-// Insights: real records only (sample reports excluded), computed at most once per 5 minutes per range.
-const INS=new Map();
+// Insights: real records only (sample reports excluded). Database reads are shared and cached for 5 minutes per date range;
+// filters and charts are computed in memory from that cached copy, so they add no extra database reads.
+const INS={rows:new Map(),sup:null},DAY=864e5,GRAN={day:[DAY,30],week:[7*DAY,12],month:[30*DAY,12],year:[365*DAY,5]};
+async function insBase(days){
+  const c=INS.rows.get(days);if(c&&Date.now()-c.t<3e5)return c;
+  const rows=await q("SELECT id,cat,loc,status,text,at,resolved_at FROM issues WHERE sample=0 AND at>=?",[days?Date.now()-days*DAY:0]);
+  if(!INS.sup||Date.now()-INS.sup.t>3e5){const m={};(await q("SELECT issue_id,COUNT(*) n FROM supports GROUP BY issue_id")).forEach(r=>{m[r.issue_id]=r.n});INS.sup={t:Date.now(),m}}
+  const v={t:Date.now(),rows,sup:INS.sup.m};INS.rows.set(days,v);return v;
+}
 app.get("/api/insights",A(async(req,res)=>{
-  const days=[30,90,0].includes(+req.query.days)?+req.query.days:30,c=INS.get(days);
-  if(c&&Date.now()-c.updated<3e5)return res.json(c);
-  const now=Date.now(),W=6048e5,since=days?now-days*864e5:0;
-  const [rows,sup,wk]=await Promise.all([
-    q("SELECT id,cat,loc,status,text,at FROM issues WHERE sample=0 AND at>=?",[since]),
-    q("SELECT s.issue_id,COUNT(*) n FROM supports s JOIN issues i ON i.id=s.issue_id WHERE i.sample=0 AND i.at>=? GROUP BY s.issue_id",[since]),
-    q("SELECT at,resolved_at FROM issues WHERE sample=0 AND (at>=? OR resolved_at>=?)",[now-8*W,now-8*W])]);
-  const n={};sup.forEach(r=>{n[r.issue_id]=r.n});
-  const totals={all:rows.length,await:0,prog:0,done:0},cats={},areas={};
-  rows.forEach(r=>{totals[r.status]++;cats[r.cat]=(cats[r.cat]||0)+1;const a=String(r.loc).split(",").pop().trim(),k=a.toLowerCase();(areas[k]=areas[k]||{name:a,n:0}).n++});
-  const weekly=[];for(let k=7;k>=0;k--){const s0=now-(k+1)*W,e0=now-k*W;weekly.push({start:s0,rep:wk.filter(r=>r.at>=s0&&r.at<e0).length,res:wk.filter(r=>r.resolved_at>=s0&&r.resolved_at<e0).length})}
-  const total=Object.values(n).reduce((a,b)=>a+b,0);
-  const out={updated:now,days,totals,cats:Object.entries(cats).sort((a,b)=>b[1]-a[1]),areas:Object.values(areas).sort((a,b)=>b.n-a.n).slice(0,6),weekly,
-    attention:rows.filter(r=>r.status!=="done").map(r=>({id:String(r.id),text:r.text.slice(0,110),loc:r.loc,at:r.at,n:n[r.id]||0})).sort((a,b)=>b.n-a.n||a.at-b.at).slice(0,5),
-    support:{total,avg:rows.length?+(total/rows.length).toFixed(1):0}};
-  INS.set(days,out);res.json(out);
+  const days=[7,30,90,365,0].includes(+req.query.days)?+req.query.days:30,cat=CATS.includes(req.query.cat)?req.query.cat:"all",st=STAT.includes(req.query.status)?req.query.status:"all";
+  const area=clean(req.query.area,60).toLowerCase()||"all",g=GRAN[req.query.g]?req.query.g:(days&&days<=30?"day":days&&days<=90?"week":"month");
+  const B=await insBase(days),now=Date.now(),ak=r=>String(r.loc).split(",").pop().trim(),age=r=>(now-r.at)/DAY;
+  const areaAll={};B.rows.forEach(r=>{const a=ak(r),k=a.toLowerCase();(areaAll[k]=areaAll[k]||{name:a,n:0}).n++});
+  const R=B.rows.filter(r=>(cat==="all"||r.cat===cat)&&(st==="all"||r.status===st)&&(area==="all"||ak(r).toLowerCase()===area));
+  const T={all:R.length,await:0,prog:0,done:0},cats={},areas={},combo={};let supTot=0,supd=0;
+  R.forEach(r=>{T[r.status]++;cats[r.cat]=(cats[r.cat]||0)+1;const a=ak(r),k=a.toLowerCase(),n=B.sup[r.id]||0,o=areas[k]=areas[k]||{name:a,n:0,done:0,sup:0,oldest:0};
+    o.n++;o.sup+=n;supTot+=n;if(n)supd++;if(r.status==="done")o.done++;else o.oldest=Math.max(o.oldest,age(r));const ck=k+"|"+r.cat;combo[ck]=(combo[ck]||{area:a,cat:r.cat,n:0});combo[ck].n++});
+  const resd=R.filter(r=>r.resolved_at).map(r=>(r.resolved_at-r.at)/DAY),open=R.filter(r=>r.status!=="done").map(age),E=[1,3,7,14,30];
+  const bin=a=>E.map((e,i)=>a.filter(x=>x>=(i?E[i-1]:0)&&x<e).length).concat([a.filter(x=>x>=E[E.length-1]).length]),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const [w,n]=GRAN[g],trend=[];for(let k=n-1;k>=0;k--){const e=now-k*w,s0=e-w;trend.push({s:s0,rep:R.filter(r=>r.at>=s0&&r.at<e).length,res:R.filter(r=>r.resolved_at>=s0&&r.resolved_at<e).length})}
+  const top=Object.values(areas).sort((a,b)=>b.n-a.n).slice(0,8),hc=CATS,hm=top.slice(0,6).map(a=>hc.map(c=>(combo[a.name.toLowerCase()+"|"+c]||{n:0}).n));
+  res.json({updated:B.t,g,totals:T,rate:T.all?Math.round(T.done/T.all*100):0,avgRes:avg(resd),avgOpen:avg(open),oldestOpen:open.length?Math.max(...open):null,
+    cats:Object.entries(cats).sort((a,b)=>b[1]-a[1]),areas:top,areaOptions:Object.values(areaAll).sort((a,b)=>b.n-a.n).slice(0,30).map(a=>a.name),trend,
+    hist:{res:bin(resd),open:bin(open)},heat:{areas:top.slice(0,6).map(a=>a.name),cats:hc,m:hm},
+    recurring:Object.values(combo).filter(c=>c.n>=2).sort((a,b)=>b.n-a.n).slice(0,5),
+    attention:R.filter(r=>r.status!=="done").map(r=>({id:String(r.id),text:r.text.slice(0,100),loc:r.loc,cat:r.cat,n:B.sup[r.id]||0,days:Math.round(age(r))})).sort((a,b)=>b.n-a.n||b.days-a.days).slice(0,6),
+    support:{total:supTot,avg:R.length?+(supTot/R.length).toFixed(1):0,share:R.length?Math.round(supd/R.length*100):0}});
 }));
 // Replaces this user's set of supported issues. The (user_id, issue_id) primary key makes duplicates impossible.
 app.put("/api/supports/me",need,A(async(req,res)=>{
