@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NammaKural </title>
+<title>NammaKural – நம்ம குரல்</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121315" media="(prefers-color-scheme: dark)">
@@ -17,7 +17,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :root[data-theme="dark"]{--brand:#B4233B;--accent:#FB7185;--bg:#121315;--card:#1C1D20;--ink:#F3F4F6;--mute:#A1A8B3;--line:#2E3036;--saf:#FBBF24;--safbg:#3A2C0A;--leaf:#4ADE80;--leafbg:#10301C;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hind Madurai",system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hind Madurai","Noto Sans Devanagari","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam",system-ui,-apple-system,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--saf);outline-offset:2px}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px 150px}
@@ -27,8 +27,8 @@ header{padding:22px 0 14px}
 .brand h1{margin:0;font-size:30px;line-height:1.1;color:var(--accent);font-weight:700}
 .brand span{font-size:20px;color:var(--saf);font-weight:600}
 .tag{margin:4px 0 0;color:var(--mute);font-size:15px}
-.pulse{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 6px;padding:12px 6px;background:var(--card);border:1px solid var(--line);border-radius:18px}
-.pulse div{text-align:center}.pulse b{display:block;font-size:24px;line-height:1.1;color:var(--accent)}.pulse small{font-size:13px;color:var(--mute);line-height:1.2;display:block}
+.pulse{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 6px;padding:12px 6px;background:var(--card);border:1px solid var(--line);border-radius:18px}
+.pulse div{text-align:center;min-width:0}.pulse small{overflow-wrap:anywhere;hyphens:auto}.pulse b{display:block;font-size:24px;line-height:1.1;color:var(--accent)}.pulse small{font-size:13px;color:var(--mute);line-height:1.2;display:block}
 .tabs{display:flex;gap:6px;margin:18px 0 14px;border-bottom:1px solid var(--line)}
 .tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:10px 4px;font-weight:600;color:var(--mute);cursor:pointer}
 .tabs button[aria-selected=true]{color:var(--accent);border-color:var(--brand)}
@@ -100,6 +100,7 @@ a{color:var(--accent)}.about label{display:block;font-weight:600;margin:12px 0 4
 <nav aria-label="Main"><a href="#home">Home</a><a href="#explore">Explore</a><a href="#insights">Insights</a><a href="#settings">Settings</a></nav>
 <div id="sheet" role="dialog" aria-modal="true" aria-label="Post a problem"></div>
 <div id="toast" role="status"></div>
+<script src="/i18n.js"></script>
 <script src="/shim.js"></script>
 <script>
 const CATS=[["roads","Roads and Footpaths","🛣️"],["water","Water and Drainage","💧"],["light","Street Lighting","💡"],["waste","Waste Management","🗑️"],["public","Public Facilities","🏛️"],["other","Other Civic Issues","📍"]];
@@ -108,7 +109,7 @@ let db=null,user=null,assets=null,me=null,canEdit=false,issues=[],comments=[],su
 let loaded=false,failed=false,view="home",tab="nearby",filt="recent",cat="all",open=new Set(),dirty=false,menuId=null,dip=null,q="",stat="all";
 
 function h(t,a={},...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n.startsWith("aria-")&&typeof v==="boolean")e.setAttribute(n,String(v));else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(n,v===true?"":v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
-const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
+const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?tt("{n} min ago",{n:m}):m<1440?tt("{n} h ago",{n:Math.round(m/60)}):tt("{n} d ago",{n:Math.round(m/1440)})};
 const nm=x=>x.byName||names[x.by]||"A neighbour";
 const cnt=i=>(i.seed||0)+(i.n||0)-(i.m?1:0)+(mine(i)?1:0);
 const mine=i=>!!(me&&(supports[me]||[]).includes(i.id));
@@ -127,23 +128,25 @@ async function addComment(i,input){
 }
 async function setStatus(i,v){try{await db.doc("issues/"+i.id).update({status:v})}catch(e){toast("Only editors can change status.")}}
 
+function tx(i){const sc=detect(i.text);
+  return sc&&sc!==lang?h("div",{class:"sub",style:"margin-top:6px"},LN[sc]+" ",h("a",{href:"https://translate.google.com/?sl=auto&tl="+lang+"&text="+encodeURIComponent(i.text.slice(0,500))+"&op=translate",target:"_blank",rel:"noopener noreferrer",title:"Opens Google Translate in a new tab. The original text is unchanged."},"Translate")):null}
 function card(i){
   const c=CATS.find(x=>x[0]===i.cat)||CATS[5],n=cnt(i),on=mine(i),cm=comments.filter(x=>x.iid===i.id).sort((a,b)=>a.at-b.at),isOpen=open.has(i.id),own=!!(me&&i.by===me),adm=canEdit;
   const inp=h("input",{class:"cin",placeholder:"Add a helpful comment",maxlength:400,"aria-label":"Comment"});
   return h("article",{class:"card"},
     h("div",{class:"who"},h("span",{class:"av","aria-hidden":"true"},nm(i)[0].toUpperCase()),
-      h("div",{},h("b",{},nm(i)),h("div",{class:"sub"},"📍 "+i.loc),h("div",{class:"sub"},ago(i.at)+(i.edited?" (edited)":""))),
+      h("div",{},h("b",{"data-u":""},nm(i)),h("div",{class:"sub","data-u":""},"📍 "+i.loc),h("div",{class:"sub"},ago(i.at)+(i.edited?" "+tr("(edited)"):""))),
       me?h("button",{class:"dots","aria-label":"Post options","aria-haspopup":"menu","aria-expanded":menuId===i.id,onclick:e=>{e.stopPropagation();menuId=menuId===i.id?null:i.id;render()}},"⋯"):null),
     menuId===i.id?h("div",{class:"menu",role:"menu"},own?h("button",{role:"menuitem",onclick:()=>{menuId=null;openSheet(i)}},"Edit"):null,own||adm?h("button",{role:"menuitem",onclick:()=>{menuId=null;confirmDel(i)}},"Delete"):null,!own?h("button",{role:"menuitem",onclick:()=>{menuId=null;reportSheet(i)}},"Report"):null):null,
     h("span",{class:"cat"},c[2]+" "+c[1]),h("span",{class:"st s-"+(i.status||"await"),style:"display:inline-block;margin-top:12px"},ST[i.status]||ST.await),i.sample?h("span",{class:"smp"},"Sample report"):null,
-    h("p",{},i.text),
+    h("p",{"data-u":""},i.text),tx(i),
     i.photo?h("img",{src:i.photo,alt:"Photo of the reported issue",loading:"lazy"}):null,
     h("div",{class:"act"},
-      h("button",{class:"attn","aria-pressed":on,onclick:()=>toggle(i)},"⚠️ Needs Attention"+(on?" · You":"")),
-      h("span",{class:"cnt"},n?n+(n===1?" person believes":" people believe")+" this issue deserves attention.":"Be the first to say this deserves attention.")),
-    h("button",{class:"lk","aria-expanded":isOpen,onclick:()=>{isOpen?open.delete(i.id):open.add(i.id);render()}},"💬 "+cm.length+(cm.length===1?" comment":" comments")),
+      h("button",{class:"attn","aria-pressed":on,onclick:()=>toggle(i)},(on?"✔ ":"⚠️ ")+"Needs Attention"),
+      h("span",{class:"cnt"},n?tt(n===1&&lang==="en"?"{n} person believes this issue deserves attention.":"{n} people believe this issue deserves attention.",{n}):"Be the first to say this deserves attention.")),
+    h("button",{class:"lk","aria-expanded":isOpen,onclick:()=>{isOpen?open.delete(i.id):open.add(i.id);render()}},"💬 "+tt(cm.length===1&&lang==="en"?"{n} comment":"{n} comments",{n:cm.length})),
     canEdit?h("select",{"aria-label":"Change status",style:"width:auto;margin-left:10px",onchange:e=>setStatus(i,e.target.value)},Object.entries(ST).map(([k,v])=>h("option",{value:k,selected:(i.status||"await")===k},v))):null,
-    isOpen?h("div",{class:"cm"},cm.map(x=>h("div",{},h("b",{},nm(x)+" "),h("span",{class:"sub"},ago(x.at)),h("br"),x.text)),
+    isOpen?h("div",{class:"cm"},cm.map(x=>h("div",{"data-u":""},h("b",{},nm(x)+" "),h("span",{class:"sub"},ago(x.at)),h("br"),x.text)),
       h("form",{onsubmit:e=>{e.preventDefault();addComment(i,inp)}},inp,h("button",{class:"btn",type:"submit"},"Send"))):null);
 }
 
@@ -252,7 +255,7 @@ function confirmDel(i){
 /* Settings */
 function settings(){
   const u=who(),cur=document.documentElement.dataset.theme||"auto",s=h("section",{class:"about"});
-  s.append(h("h2",{},"Appearance"),h("div",{class:"chips",style:"margin:8px 0"},[["light","Light"],["dark","Dark"],["auto","Match my phone"]].map(([k,l])=>h("button",{"aria-pressed":cur===k,onclick:()=>setTheme(k)},l))),
+  s.append(h("h2",{},"Language"),h("div",{class:"chips",style:"margin:8px 0"},LI.map(c=>h("button",{lang:c,"aria-pressed":lang===c,onclick:()=>{if(c!==lang)setLang(c)}},LN[c]))),h("h2",{},"Appearance"),h("div",{class:"chips",style:"margin:8px 0"},[["light","Light"],["dark","Dark"],["auto","Match my phone"]].map(([k,l])=>h("button",{"aria-pressed":cur===k,onclick:()=>setTheme(k)},l))),
     h("h2",{},"Install app"),dip?h("button",{class:"btn",onclick:async()=>{dip.prompt();try{await dip.userChoice}catch(e){}dip=null;render.force=true;render();render.force=false}},"Install NammaKural"):h("p",{},"To install, open your browser menu and choose Install app or Add to Home screen."),
     h("h2",{},"Account"));
   if(!u)s.append(h("p",{},"Sign in to manage your account."),h("button",{class:"btn",onclick:()=>authSheet()},"Sign in"));
@@ -332,11 +335,11 @@ function insights(){
       ...H.areas.map((a,i)=>h("tr",{},h("th",{},a),...H.m[i].map(v=>h("td",{style:"text-align:center;background:color-mix(in srgb,var(--brand) "+Math.round(v/mh*50)+"%,transparent)"},v?String(v):""))))))),
     bx("How long reports take to resolve",hist(ins.hist.res),h("p",{class:"lg",style:"margin:6px 0 0"},ins.hist.res.reduce((a,b)=>a+b,0)+" resolved reports, grouped by days from report to resolution.")),
     bx("How long open reports have waited",hist(ins.hist.open),h("p",{class:"lg",style:"margin:6px 0 0"},ins.hist.open.reduce((a,b)=>a+b,0)+" unresolved reports, grouped by age.")),
-    bx("Needs attention: unresolved, most supported first",...(ins.attention.length?ins.attention.map(a=>h("p",{style:"margin:8px 0"},a.text,h("br"),h("span",{class:"sub"},cname(a.cat)[1]+", "+a.loc+": "+a.n+" support, open "+a.days+" d"))):[h("p",{},"Nothing unresolved.")])),
+    bx("Needs attention: unresolved, most supported first",...(ins.attention.length?ins.attention.map(a=>h("p",{style:"margin:8px 0","data-u":""},a.text,h("br"),h("span",{class:"sub"},cname(a.cat)[1]+", "+a.loc+": "+a.n+" support, open "+a.days+" d"))):[h("p",{},"Nothing unresolved.")])),
     bx("Recurring problems (2 or more reports, same area and category)",...(ins.recurring.length?ins.recurring.map(c=>h("p",{style:"margin:6px 0"},cname(c.cat)[1]+" in "+c.area+": "+c.n+" reports")):[h("p",{class:"sub"},"No repeated problems found yet.")])),
     bx("Community support",h("p",{style:"margin:6px 0 0"},sup.total+" supports in total, about "+sup.avg+" per report. "+sup.share+"% of reports have at least one supporter. Support shows community concern, not severity.")),
     h("div",{class:"row noprint",style:"flex-wrap:wrap;margin:14px 0"},h("button",{class:"btn",onclick:exportCsv},"Download CSV"),h("button",{class:"btn",onclick:()=>window.print()},"Save as PDF")),
-    h("p",{class:"lg"},"Areas use the last part of each location, and monthly means 30-day periods. Updated "+ago(ins.updated)+" (refreshed at most every 5 minutes)."));
+    h("p",{class:"lg"},"Real reports only; sample reports are excluded. Counts only, no personal details. Areas use the last part of each location, and monthly means 30-day periods. Updated "+ago(ins.updated)+" (refreshed at most every 5 minutes)."));
   return s;
 }
 
@@ -361,7 +364,7 @@ privacy:["Privacy Policy",[
 ["1. What we collect","Account details: your name, your email and your password, which is stored only as a one-way hash. Content: the reports, locations, photos, comments and supports you make, and posts you report. A record of which Terms version you accepted and when. Technical: a sign-in cookie that lasts 30 days, your theme choice saved in your browser, and app files cached on your device for offline use. We do not use advertising or tracking tools and we do not sell your data."],
 ["2. What other people see","Your name and the reports, comments, photos and locations you write are public. Your email and password are never shown to other users."],
 ["3. How we use it","To run the platform: showing the feed, counting supports, keeping accounts secure, moderating content, and producing anonymous community statistics."],
-["4. Where it is stored","Data is stored with outside providers acting for us: a cloud database service (Turso, now part of Supabase) in a region in India, and app hosting (Render). The code is kept on GitHub and holds no user data. These providers have their own terms, and free plans can have limits, downtime or data loss."],
+["4. Where it is stored","Data is stored with outside providers acting for us: a cloud database service (Turso, now part of Supabase) in a region in India, and app hosting (Render). The code is kept on GitHub and holds no user data. If you tap Translate on a post, that post’s text is opened in Google Translate in a new tab; we never send content to a translation service automatically. These providers have their own terms, and free plans can have limits, downtime or data loss."],
 ["5. How long we keep it","Until you delete the content or your account. Copies held by our providers may remain briefly afterwards."],
 ["6. Your choices","You can edit or delete your posts, change your name and password, and delete your account from Settings, which removes your account, reports, comments and supports. You can ask for access or correction of your data using the contact details below. Laws such as India’s Digital Personal Data Protection Act, 2023 may give you further rights."],
 ["7. Security","We use password hashing, secure connections and access checks. No system is perfectly secure, so we cannot guarantee absolute security."],
@@ -385,7 +388,7 @@ function termsGate(){
 /* Account */
 const who=()=>window.NK&&window.NK.user();
 async function logout(){try{await NK.logout()}catch(e){}location.reload()}
-function acct(){const a=document.getElementById("acct"),u=who();a.replaceChildren(u?h("span",{},"Signed in as "+u.name+" "):null,
+function acct(){const a=document.getElementById("acct"),u=who();a.replaceChildren(u?h("span",{},tt("Signed in as {name}",{name:u.name})+" "):null,
   h("button",{class:"lk",style:"min-height:0;padding:0",onclick:u?logout:()=>authSheet()},u?"Sign out":"Sign in or create account"))}
 function authSheet(mode){
   const sh=document.getElementById("sheet"),signup=mode==="signup";
