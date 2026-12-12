@@ -1,6 +1,7 @@
 const express=require("express"),{createClient}=require("@libsql/client"),multer=require("multer"),bcrypt=require("bcryptjs"),crypto=require("crypto"),fs=require("fs"),path=require("path");
 const ADMINS=(process.env.ADMIN_EMAILS||"").toLowerCase().split(",").map(s=>s.trim()).filter(Boolean);
 const CATS=["roads","water","light","waste","public","other"],STAT=["await","prog","done"];
+const TERMS_VER="2026-12-12";
 const MIME={jpg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp"};
 
 // Database: Turso (free cloud SQLite) when TURSO_DATABASE_URL is set, otherwise a local file for testing.
@@ -18,10 +19,13 @@ async function init(){
     "CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY,issue_id INTEGER NOT NULL,user_id INTEGER,by_name TEXT,text TEXT NOT NULL,at INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY,type TEXT NOT NULL,data BLOB NOT NULL)",
     "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS flags(user_id INTEGER NOT NULL,issue_id INTEGER NOT NULL,reason TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(user_id,issue_id))",
+    "CREATE INDEX IF NOT EXISTS ix_f_issue ON flags(issue_id)",
     "CREATE INDEX IF NOT EXISTS ix_i_at ON issues(at)","CREATE INDEX IF NOT EXISTS ix_i_user ON issues(user_id)","CREATE INDEX IF NOT EXISTS ix_i_status ON issues(status)",
     "CREATE INDEX IF NOT EXISTS ix_c_issue ON comments(issue_id)","CREATE INDEX IF NOT EXISTS ix_c_user ON comments(user_id)","CREATE INDEX IF NOT EXISTS ix_s_issue ON supports(issue_id)"],"write");
   // Safe upgrades for existing databases: add new columns without touching existing data.
   for(const c of ["edited_at","resolved_at"])try{await q("ALTER TABLE issues ADD COLUMN "+c+" INTEGER")}catch(e){}
+  for(const c of ["terms_ver TEXT","terms_at INTEGER"])try{await q("ALTER TABLE users ADD COLUMN "+c)}catch(e){}
   // The session secret is kept in the database so logins survive restarts on hosts with temporary disks.
   SECRET=process.env.SESSION_SECRET||(await one("SELECT v FROM meta WHERE k='secret'"))?.v;
   if(!SECRET){await q("INSERT OR IGNORE INTO meta VALUES('secret',?)",[crypto.randomBytes(32).toString("hex")]);SECRET=(await one("SELECT v FROM meta WHERE k='secret'")).v}
@@ -51,23 +55,26 @@ app.use(A(async(req,res,next)=>{
   res.set({"X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin","Content-Security-Policy":"default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'"});
   if(req.path.startsWith("/api/"))res.set("Cache-Control","no-store");
   const m=/(?:^|; )nk=([^;]+)/.exec(req.headers.cookie||""),uid=m?verify(m[1]):null;
-  req.user=uid?(await one("SELECT id,name,email FROM users WHERE id=?",[uid]))||null:null;
-  if(req.user)req.user={id:req.user.id,name:req.user.name,email:req.user.email,admin:ADMINS.includes(req.user.email)};
+  req.user=uid?(await one("SELECT id,name,email,terms_ver FROM users WHERE id=?",[uid]))||null:null;
+  if(req.user)req.user={id:req.user.id,name:req.user.name,email:req.user.email,admin:ADMINS.includes(req.user.email),terms:req.user.terms_ver===TERMS_VER};
   next();
 }));
 const need=(req,res,next)=>req.user?next():res.status(401).json({error:"Please sign in first."});
+const okTerms=(req,res,next)=>req.user.terms?next():res.status(403).json({error:"Please accept the Terms of Service and Privacy Policy to continue.",code:"terms"});
+const adminOnly=(req,res,next)=>req.user.admin?next():res.status(403).json({error:"Admins only."});
 const tries=new Map(),limit=(req,res,next)=>{const n=(tries.get(req.ip)||0)+1;tries.set(req.ip,n);setTimeout(()=>tries.delete(req.ip),9e5).unref();
   n>30?res.status(429).json({error:"Too many attempts. Please try again in a few minutes."}):next()};
 const session=(req,res,id)=>res.cookie("nk",sign(id),{httpOnly:true,sameSite:"lax",secure:req.secure,maxAge:30*864e5});
 
-app.get("/api/me",(req,res)=>res.json({user:req.user&&{id:req.user.id,name:req.user.name,email:req.user.email,admin:req.user.admin}}));
+app.get("/api/me",(req,res)=>res.json({user:req.user&&{id:req.user.id,name:req.user.name,email:req.user.email,admin:req.user.admin,terms:req.user.terms}}));
 app.post("/api/signup",limit,A(async(req,res)=>{
   const name=clean(req.body.name,60),email=clean(req.body.email,120).toLowerCase(),pw=String(req.body.password||"");
   if(name.length<2)return res.status(400).json({error:"Please enter your name."});
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return res.status(400).json({error:"Please enter a valid email."});
   if(pw.length<8||pw.length>100)return res.status(400).json({error:"Password must be 8 or more characters."});
+  if(req.body.accept!==true)return res.status(400).json({error:"Please confirm you are 18 or older and accept the Terms and Privacy Policy."});
   if(await one("SELECT 1 FROM users WHERE email=?",[email]))return res.status(409).json({error:"That email is already registered. Try signing in."});
-  const r=await db.execute({sql:"INSERT INTO users(name,email,hash,created) VALUES(?,?,?,?)",args:[name,email,bcrypt.hashSync(pw,10),Date.now()]});
+  const r=await db.execute({sql:"INSERT INTO users(name,email,hash,created,terms_ver,terms_at) VALUES(?,?,?,?,?,?)",args:[name,email,bcrypt.hashSync(pw,10),Date.now(),TERMS_VER,Date.now()]});
   session(req,res,Number(r.lastInsertRowid));res.json({ok:true});
 }));
 app.post("/api/login",limit,A(async(req,res)=>{
@@ -112,7 +119,7 @@ app.get("/api/state",A(async(req,res)=>{
   const mine=new Set(sup);
   res.json({issues:[...p.issues,...extra.issues].map(i=>({...i,m:mine.has(i.id)})),comments:[...p.comments,...extra.comments],supports:u?[{id:String(u),ids:sup}]:[],stats:p.stats});
 }));
-app.post("/api/issues",need,A(async(req,res)=>{
+app.post("/api/issues",need,okTerms,A(async(req,res)=>{
   const text=clean(req.body.text,600),loc=clean(req.body.loc,120),cat=req.body.cat,photo=req.body.photo||null;
   if(text.length<10||loc.length<3||!CATS.includes(cat))return res.status(400).json({error:"Please complete the description, category and location."});
   if(photo&&!(/^\/photo\/[a-f0-9]{32}$/.test(photo)&&await one("SELECT 1 FROM photos WHERE id=?",[photo.slice(7)])))return res.status(400).json({error:"Invalid photo."});
@@ -141,7 +148,7 @@ app.delete("/api/issues/:id",need,A(async(req,res)=>{
   const id=+req.params.id,i=await one("SELECT user_id,photo FROM issues WHERE id=?",[id]);
   if(!i)return res.json({ok:true});
   if(i.user_id!==req.user.id&&!req.user.admin)return res.status(403).json({error:"You can only delete your own posts."});
-  await db.batch([{sql:"DELETE FROM comments WHERE issue_id=?",args:[id]},{sql:"DELETE FROM supports WHERE issue_id=?",args:[id]},{sql:"DELETE FROM issues WHERE id=?",args:[id]},
+  await db.batch([{sql:"DELETE FROM comments WHERE issue_id=?",args:[id]},{sql:"DELETE FROM supports WHERE issue_id=?",args:[id]},{sql:"DELETE FROM flags WHERE issue_id=?",args:[id]},{sql:"DELETE FROM issues WHERE id=?",args:[id]},
     ...(i.photo?[{sql:"DELETE FROM photos WHERE id=? AND NOT EXISTS(SELECT 1 FROM issues WHERE photo=?)",args:[i.photo.slice(7),i.photo]}]:[])],"write");
   res.json({ok:true});
 }));
@@ -154,6 +161,36 @@ app.post("/api/password",need,limit,A(async(req,res)=>{
   if(!bcrypt.compareSync(String(req.body.current||""),u.hash))return res.status(401).json({error:"Current password is incorrect."});
   if(nw.length<8||nw.length>100)return res.status(400).json({error:"New password must be 8 or more characters."});
   await q("UPDATE users SET hash=? WHERE id=?",[bcrypt.hashSync(nw,10),req.user.id]);res.json({ok:true});
+}));
+app.get("/api/config",(req,res)=>res.json({termsVer:TERMS_VER,contact:process.env.CONTACT_EMAIL||""}));
+app.post("/api/terms",need,A(async(req,res)=>{
+  if(req.body.accept!==true)return res.status(400).json({error:"Please accept to continue."});
+  await q("UPDATE users SET terms_ver=?,terms_at=? WHERE id=?",[TERMS_VER,Date.now(),req.user.id]);res.json({ok:true});
+}));
+// Reporting inappropriate content: one report per person per post; reviewed by admins only.
+const REASONS=["spam","abusive","private","false","other"];
+app.post("/api/issues/:id/flag",need,okTerms,A(async(req,res)=>{
+  const id=+req.params.id,i=await one("SELECT user_id FROM issues WHERE id=?",[id]);
+  if(!i)return res.status(404).json({error:"Post not found."});
+  if(i.user_id===req.user.id)return res.status(400).json({error:"You can’t report your own post."});
+  if(!REASONS.includes(req.body.reason))return res.status(400).json({error:"Please choose a reason."});
+  await q("INSERT OR IGNORE INTO flags(user_id,issue_id,reason,at) VALUES(?,?,?,?)",[req.user.id,id,req.body.reason,Date.now()]);res.json({ok:true});
+}));
+app.get("/api/admin/flags",need,adminOnly,A(async(req,res)=>{
+  const [fl,u,i,ph]=await Promise.all([q("SELECT i.id,i.text,i.loc,COUNT(*) n,GROUP_CONCAT(DISTINCT f.reason) reasons FROM flags f JOIN issues i ON i.id=f.issue_id GROUP BY i.id ORDER BY n DESC LIMIT 50"),
+    one("SELECT COUNT(*) c FROM users"),one("SELECT COUNT(*) c FROM issues"),one("SELECT COALESCE(SUM(LENGTH(data)),0) b FROM photos")]);
+  res.json({flags:fl.map(f=>({id:String(f.id),text:f.text,loc:f.loc,n:f.n,reasons:f.reasons})),usage:{users:u.c,issues:i.c,photoMb:+(ph.b/1048576).toFixed(1)}});
+}));
+app.post("/api/admin/flags/:id/dismiss",need,adminOnly,A(async(req,res)=>{await q("DELETE FROM flags WHERE issue_id=?",[+req.params.id]);res.json({ok:true})}));
+// Account deletion: removes the account and everything it created (posts with their comments, supports and photos).
+app.delete("/api/me",need,limit,A(async(req,res)=>{
+  const u=await one("SELECT hash FROM users WHERE id=?",[req.user.id]);
+  if(!bcrypt.compareSync(String(req.body.password||""),u.hash))return res.status(401).json({error:"Password is incorrect."});
+  const id=req.user.id,mine=await q("SELECT id,photo FROM issues WHERE user_id=?",[id]),st=[];
+  for(const i of mine){st.push({sql:"DELETE FROM comments WHERE issue_id=?",args:[i.id]},{sql:"DELETE FROM supports WHERE issue_id=?",args:[i.id]},{sql:"DELETE FROM flags WHERE issue_id=?",args:[i.id]});if(i.photo)st.push({sql:"DELETE FROM photos WHERE id=?",args:[i.photo.slice(7)]})}
+  for(const t of ["issues","comments","supports","flags"])st.push({sql:"DELETE FROM "+t+" WHERE user_id=?",args:[id]});
+  st.push({sql:"DELETE FROM users WHERE id=?",args:[id]});
+  await db.batch(st,"write");res.clearCookie("nk");res.json({ok:true});
 }));
 // Insights: real records only (sample reports excluded), computed at most once per 5 minutes per range.
 const INS=new Map();
@@ -182,7 +219,7 @@ app.put("/api/supports/me",need,A(async(req,res)=>{
     ...ids.map(i=>({sql:"INSERT OR IGNORE INTO supports SELECT ?,id FROM issues WHERE id=?",args:[req.user.id,i]}))],"write");
   res.json({ok:true});
 }));
-app.post("/api/comments",need,A(async(req,res)=>{
+app.post("/api/comments",need,okTerms,A(async(req,res)=>{
   const text=clean(req.body.text,400),iid=+req.body.iid;
   if(text.length<2||!(await one("SELECT 1 FROM issues WHERE id=?",[iid])))return res.status(400).json({error:"Invalid comment."});
   await q("INSERT INTO comments(issue_id,user_id,text,at) VALUES(?,?,?,?)",[iid,req.user.id,text,Date.now()]);res.json({ok:true});
@@ -191,7 +228,7 @@ app.post("/api/comments",need,A(async(req,res)=>{
 // Photos are resized in the browser (about 1200px) and stored in the database, so no disk is needed.
 const up=multer({storage:multer.memoryStorage(),limits:{fileSize:2e6,files:1}});
 const kind=b=>b[0]===0xFF&&b[1]===0xD8?"jpg":b.subarray(1,4).toString()==="PNG"?"png":b.subarray(0,3).toString()==="GIF"?"gif":(b.subarray(0,4).toString()==="RIFF"&&b.subarray(8,12).toString()==="WEBP")?"webp":null;
-app.post("/api/upload",need,(req,res,next)=>up.single("file")(req,res,A(async e=>{
+app.post("/api/upload",need,okTerms,(req,res,next)=>up.single("file")(req,res,A(async e=>{
   if(e||!req.file)return res.status(400).json({error:"Choose an image under 2 MB."});
   const k=kind(req.file.buffer);if(!k)return res.status(400).json({error:"Only JPG, PNG, GIF or WebP images."});
   const id=crypto.randomBytes(16).toString("hex");
