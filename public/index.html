@@ -336,7 +336,7 @@ function insights(){
     bx("Recurring problems (2 or more reports, same area and category)",...(ins.recurring.length?ins.recurring.map(c=>h("p",{style:"margin:6px 0"},cname(c.cat)[1]+" in "+c.area+": "+c.n+" reports")):[h("p",{class:"sub"},"No repeated problems found yet.")])),
     bx("Community support",h("p",{style:"margin:6px 0 0"},sup.total+" supports in total, about "+sup.avg+" per report. "+sup.share+"% of reports have at least one supporter. Support shows community concern, not severity.")),
     h("div",{class:"row noprint",style:"flex-wrap:wrap;margin:14px 0"},h("button",{class:"btn",onclick:exportCsv},"Download CSV"),h("button",{class:"btn",onclick:()=>window.print()},"Save as PDF")),
-    h("p",{class:"lg"},"Real reports only; sample reports are excluded. Counts only, no personal details. Areas use the last part of each location, and monthly means 30-day periods. Updated "+ago(ins.updated)+" (refreshed at most every 5 minutes)."));
+    h("p",{class:"lg"},"Areas use the last part of each location, and monthly means 30-day periods. Updated "+ago(ins.updated)+" (refreshed at most every 5 minutes)."));
   return s;
 }
 
