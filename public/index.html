@@ -95,6 +95,83 @@ nav a:hover{background:var(--soft)}nav a[aria-current=page]{background:var(--sof
 .tb2{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.tb2 th,.tb2 td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}.tb2 th{font-weight:600;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{nav,#postbtn,.tb,#acct,.noprint,.kolam,.chips{display:none!important}.wrap{padding-bottom:0}:root,:root[data-theme]{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#ccc}.box,.pulse{break-inside:avoid;box-shadow:none}}
+
+/* ---- NammaKural heritage theme (from nammakural-theme.css) ---- */
+/* Light mode colors */
+:root{
+  --brand:#B3122B; --accent:#B3122B;
+  --bg:#FFF7E6; --soft:#FBEBC8; --line:#F0DDB0;
+  --saf:#8A5A00; --safbg:#FFE9A8;
+  --leaf:#1F5C3A; --leafbg:#DDF0DC;
+}
+/* Dark mode colors (auto + manual toggle) */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --brand:#C8102E; --accent:#FFC94D;
+    --bg:#17120D; --card:#241C14; --soft:#31261A; --line:#4A3A26;
+    --saf:#FFC94D; --safbg:#3D2E0C; --leaf:#8FD19A; --leafbg:#1B3524;
+  }
+}
+:root[data-theme="dark"]{
+  --brand:#C8102E; --accent:#FFC94D;
+  --bg:#17120D; --card:#241C14; --soft:#31261A; --line:#4A3A26;
+  --saf:#FFC94D; --safbg:#3D2E0C; --leaf:#8FD19A; --leafbg:#1B3524;
+}
+
+/* Soft dotted background, like a kolam floor */
+body{
+  background-image:radial-gradient(circle,color-mix(in srgb,var(--saf) 22%,transparent) 1.2px,transparent 1.6px);
+  background-size:22px 22px;
+}
+
+/* Temple-border stripe above the header: red, turmeric, green */
+header::before{
+  content:"";display:block;height:6px;border-radius:6px;margin-bottom:12px;
+  background:repeating-linear-gradient(90deg,#B3122B 0 18px,#F2A900 18px 36px,#1F5C3A 36px 54px);
+}
+.kolam{opacity:.8;background:radial-gradient(circle,var(--brand) 1.6px,transparent 2.2px) 0 50%/14px 8px repeat-x}
+
+/* Gradient app name */
+.brand h1{
+  background:linear-gradient(90deg,var(--brand),#CC3A22 55%,#C47600);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+
+/* Community pulse card */
+.pulse{background:linear-gradient(135deg,var(--card),var(--safbg));border-color:var(--saf)}
+.pulse b{color:var(--accent)}
+
+/* Report cards: colored left edge shows status at a glance */
+.card{border-left:5px solid var(--saf)}
+.card:has(.s-prog){border-left-color:var(--blue)}
+.card:has(.s-done){border-left-color:var(--leaf)}
+
+/* Buttons, tabs, chips and bottom nav */
+.btn{background:linear-gradient(135deg,#B3122B,#CC3A22)}
+.tabs button[aria-selected=true],
+.chips button[aria-pressed=true],
+nav a[aria-current=page]{background:var(--brand);color:#fff}
+.post{box-shadow:0 6px 18px rgba(179,18,43,.4)}
+.tb{top:32px}
+/* ---- voice input, status timeline, Voice Hero ---- */
+.vmic{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:9px 18px;min-height:44px;font-weight:600;cursor:pointer;background:var(--safbg);color:var(--saf)}
+  .vmic[aria-pressed=true]{background:#B3122B;color:#fff;animation:vp 1.2s infinite}
+  @keyframes vp{50%{box-shadow:0 0 0 8px rgba(179,18,43,.18)}}
+  .vlang{border:0;background:var(--soft);border-radius:999px;padding:9px 14px;min-height:44px;width:auto}
+  .vhint{font-size:13px;color:var(--mute);margin-top:4px}
+  .tl{display:flex;align-items:center;margin:14px 2px 2px}
+  .tl .s{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;font-size:12px;color:var(--mute);min-width:64px}
+  .tl .d{width:16px;height:16px;border-radius:50%;background:var(--line);border:2px solid var(--line)}
+  .tl .s.on .d{background:var(--saf);border-color:var(--saf)}
+  .tl .s.on{color:var(--ink);font-weight:600}
+  .tl.prog .s.on .d{background:var(--blue);border-color:var(--blue)}
+  .tl.done .s.on .d{background:var(--leaf);border-color:var(--leaf)}
+  .tl .ln{flex:1;height:3px;background:var(--line);border-radius:2px;margin-bottom:18px}
+  .tl .ln.on{background:var(--saf)}
+  .tl.prog .ln.on{background:var(--blue)}
+  .tl.done .ln.on{background:var(--leaf)}
+  .hero{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#5b3a00;background:linear-gradient(90deg,#FFD66B,#F2A900);border-radius:999px;padding:2px 10px;vertical-align:middle}
+.vrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.nm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -126,6 +203,7 @@ const CI={"roads": "<path d=\"M5 21 8 3M19 21 16 3M12 4v3M12 11v3M12 18v3\"/>", 
 const ITRI='<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.01"/>',ICHK='<path d="M5 12.500l4.500 4.500L19 7.500"/>',ICHAT='<path d="M5 6h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-8l-4 4v-4H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/>',IPIN=CI.other,
 IMOON='<path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/>',ISUN='<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>',
 IDOTS='<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>';
+const IMIC='<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',ISTAR='<path d="M12 3.500l2.600 5.300 5.900.9-4.250 4.100 1 5.800L12 16.800 6.750 19.600l1-5.800L3.500 9.700l5.900-.9z"/>';
 const ic=(d,s=18)=>{const e=document.createElement("span");e.className="ic";e.innerHTML='<svg class="i" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';return e},ci=(k,s)=>ic(CI[k]||CI.other,s);
 function h(t,a={},...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n.startsWith("aria-")&&typeof v==="boolean")e.setAttribute(n,String(v));else if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(n,v===true?"":v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
 const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?tt("{n} min ago",{n:m}):m<1440?tt("{n} h ago",{n:Math.round(m/60)}):tt("{n} d ago",{n:Math.round(m/1440)})};
@@ -147,6 +225,28 @@ async function addComment(i,input){
 }
 async function setStatus(i,v){try{await db.doc("issues/"+i.id).update({status:v})}catch(e){toast("Only editors can change status.")}}
 
+let HC={};
+const hero=i=>!i.sample&&!String(i.by).startsWith("seed")&&HC[i.by]>=3?h("span",{class:"hero"},ic(ISTAR,13),"Voice Hero"):null;
+// Status timeline: Reported, In Progress, Resolved
+function timeline(i){
+  const k=i.status||"await",lvl=k==="done"?3:k==="prog"?2:1,names=["Reported","In Progress","Resolved"],t=h("div",{class:"tl "+k,role:"img","aria-label":tr("Progress")+": "+tr(names[lvl-1])});
+  names.forEach((n,x)=>{t.append(h("div",{class:"s"+(x<lvl?" on":"")},h("span",{class:"d"}),n));if(x<2)t.append(h("div",{class:"ln"+(x<lvl-1?" on":"")}))});return t}
+// Voice input (uses the browser's own speech service; only shown where the browser supports it)
+function voice(ta){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  const VL={en:"en-IN",ta:"ta-IN",hi:"hi-IN",te:"te-IN",kn:"kn-IN",ml:"ml-IN"};let rec=null,on=false;
+  const sel=h("select",{class:"vlang","aria-label":"Voice language"},LI.map(c=>h("option",{value:VL[c],selected:c===lang},LN[c]))),
+    hint=h("div",{class:"vhint"},"Tap, speak, and your words appear above. You can edit them."),lab=h("span",{},"Speak your problem"),
+    b=h("button",{type:"button",id:"nk-mic",class:"vmic","aria-pressed":false},ic(IMIC,18),lab);
+  const stop=()=>{on=false;b.setAttribute("aria-pressed","false");lab.textContent=tr("Speak your problem");try{rec&&rec.stop()}catch(e){}};
+  b.onclick=()=>{
+    if(on)return stop();
+    rec=new SR();rec.lang=sel.value;rec.interimResults=false;rec.continuous=true;const base=ta.value?ta.value.trim()+" ":"";
+    rec.onresult=e=>{let t="";for(let n=0;n<e.results.length;n++)t+=e.results[n][0].transcript+" ";ta.value=(base+t).trim().slice(0,600)};
+    rec.onend=stop;rec.onerror=()=>{stop();hint.textContent=tr("Couldn’t hear you. Allow microphone access and try again.")};
+    try{rec.start();on=true;b.setAttribute("aria-pressed","true");lab.textContent=tr("Listening… tap to stop")}catch(e){stop()}};
+  return h("div",{},h("div",{class:"vrow"},b,sel),hint,h("div",{class:"vhint"},"Your browser’s speech service turns your voice into text."));
+}
 function tx(i){const sc=detect(i.text);
   return sc&&sc!==lang?h("div",{class:"sub",style:"margin-top:6px"},LN[sc]+" ",h("a",{href:"https://translate.google.com/?sl=auto&tl="+lang+"&text="+encodeURIComponent(i.text.slice(0,500))+"&op=translate",target:"_blank",rel:"noopener noreferrer",title:"Opens Google Translate in a new tab. The original text is unchanged."},"Translate")):null}
 function card(i){
@@ -154,11 +254,11 @@ function card(i){
   const inp=h("input",{class:"cin",placeholder:"Add a helpful comment",maxlength:400,"aria-label":"Comment"});
   return h("article",{class:"card"},
     h("div",{class:"who"},h("span",{class:"av","aria-hidden":"true"},nm(i)[0].toUpperCase()),
-      h("div",{},h("b",{"data-u":""},nm(i)),h("div",{class:"sub","data-u":""},ic(IPIN,14),i.loc),h("div",{class:"sub"},ago(i.at)+(i.edited?" "+tr("(edited)"):""))),
+      h("div",{},h("div",{class:"nm"},h("b",{"data-u":""},nm(i)),hero(i)),h("div",{class:"sub","data-u":""},ic(IPIN,14),i.loc),h("div",{class:"sub"},ago(i.at)+(i.edited?" "+tr("(edited)"):""))),
       me?h("button",{class:"dots","aria-label":"Post options","aria-haspopup":"menu","aria-expanded":menuId===i.id,onclick:e=>{e.stopPropagation();menuId=menuId===i.id?null:i.id;render()}},ic(IDOTS,22)):null),
     menuId===i.id?h("div",{class:"menu",role:"menu"},own?h("button",{role:"menuitem",onclick:()=>{menuId=null;openSheet(i)}},"Edit"):null,own||adm?h("button",{role:"menuitem",onclick:()=>{menuId=null;confirmDel(i)}},"Delete"):null,!own?h("button",{role:"menuitem",onclick:()=>{menuId=null;reportSheet(i)}},"Report"):null):null,
     h("span",{class:"cat"},ci(i.cat,15),c[1]),h("span",{class:"st s-"+(i.status||"await"),style:"display:inline-block;margin-top:12px"},ST[i.status]||ST.await),i.sample?h("span",{class:"smp"},"Sample report"):null,
-    h("p",{"data-u":""},i.text),tx(i),
+    h("p",{"data-u":""},i.text),timeline(i),tx(i),
     i.photo?h("img",{src:i.photo,alt:"Photo of the reported issue",loading:"lazy"}):null,
     h("div",{class:"act"},
       h("button",{class:"attn","aria-pressed":on,onclick:()=>toggle(i)},ic(on?ICHK:ITRI,17),"Needs Attention"),
@@ -180,6 +280,7 @@ const byNew=(a,b)=>b.at-a.at;
 const rr=()=>{render.force=true;render();render.force=false};
 function render(){
   const app0=document.getElementById("app");
+  HC={};issues.forEach(x=>{if(!x.sample&&!String(x.by).startsWith("seed"))HC[x.by]=(HC[x.by]||0)+1});
   if(!render.force&&document.activeElement&&document.activeElement.matches&&document.activeElement.matches(".cin,#app input")){dirty=true;return}
   if(view==="settings"&&app0.dataset.v==="settings"&&!render.force)return;
   dirty=false;
@@ -249,7 +350,7 @@ function openSheet(ed){
     try{await db.collection("issues").add({text:t,cat:ct.value,loc:l,photo:url,by:me,at:Date.now(),status:"await",seed:0});close();view="home";tab="nearby";location.hash="home";toast("Published. Thank you for raising your voice.")}
     catch(x){er.textContent="Couldn’t publish. Please try again."}
     go.disabled=false;go.textContent="Publish";
-  }},h("label",{for:"f-t"},"What’s the problem?"),txt,h("label",{for:"f-c"},"Category"),ct,h("label",{for:"f-l"},"Location"),loc,ed?null:[h("label",{for:"f-p"},"Photo (optional)"),file,prev],er,
+  }},h("label",{for:"f-t"},"What’s the problem?"),txt,voice(txt),h("label",{for:"f-c"},"Category"),ct,h("label",{for:"f-l"},"Location"),loc,ed?null:[h("label",{for:"f-p"},"Photo (optional)"),file,prev],er,
     h("div",{class:"row",style:"margin-top:8px;justify-content:flex-end"},h("button",{class:"lk",type:"button",onclick:close},"Cancel"),go));
   sh.replaceChildren(h("div",{class:"pane"},h("h2",{},ed?"Edit post":"Post a problem"),form));
   sh.onclick=e=>{if(e.target===sh)close()};sh.classList.add("on");txt.focus();
@@ -384,7 +485,7 @@ privacy:["Privacy Policy",[
 ["1. What we collect","Account details: your name, your email and your password, which is stored only as a one-way hash. Content: the reports, locations, photos, comments and supports you make, and posts you report. A record of which Terms version you accepted and when. Technical: a sign-in cookie that lasts 30 days, your theme choice saved in your browser, and app files cached on your device for offline use. We do not use advertising or tracking tools and we do not sell your data."],
 ["2. What other people see","Your name and the reports, comments, photos and locations you write are public. Your email and password are never shown to other users."],
 ["3. How we use it","To run the platform: showing the feed, counting supports, keeping accounts secure, moderating content, and producing anonymous community statistics."],
-["4. Where it is stored","Data is stored with outside providers acting for us: a cloud database service (Turso, now part of Supabase) in a region in India, and app hosting (Render). The code is kept on GitHub and holds no user data. If you tap Translate on a post, that post’s text is opened in Google Translate in a new tab; we never send content to a translation service automatically. These providers have their own terms, and free plans can have limits, downtime or data loss."],
+["4. Where it is stored","Data is stored with outside providers acting for us: a cloud database service (Turso, now part of Supabase) in a region in India, and app hosting (Render). The code is kept on GitHub and holds no user data. If you tap Translate on a post, that post’s text is opened in Google Translate in a new tab; we never send content to a translation service automatically. If you use voice input, your browser’s own speech service (for example Google’s, in Chrome on Android) turns your speech into text under its own terms; NammaKural does not receive or store the audio. These providers have their own terms, and free plans can have limits, downtime or data loss."],
 ["5. How long we keep it","Until you delete the content or your account. Copies held by our providers may remain briefly afterwards."],
 ["6. Your choices","You can edit or delete your posts, change your name and password, and delete your account from Settings, which removes your account, reports, comments and supports. You can ask for access or correction of your data using the contact details below. Laws such as India’s Digital Personal Data Protection Act, 2023 may give you further rights."],
 ["7. Security","We use password hashing, secure connections and access checks. No system is perfectly secure, so we cannot guarantee absolute security."],
