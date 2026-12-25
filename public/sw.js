@@ -1,4 +1,4 @@
-const V="nk-v2",SHELL=["/","/shim.js","/i18n.js","/manifest.json","/icon-192.png"];
+const V="nk-v3",SHELL=["/","/shim.js","/i18n.js","/manifest.json","/icon-192.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // Never cache API data or photos. Pages: network first, cached copy when offline. Other files: cached copy, refreshed in the background.

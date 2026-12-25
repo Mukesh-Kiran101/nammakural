@@ -4,7 +4,8 @@ const j=async(u,o={})=>{const r=await fetch(u,{credentials:"same-origin",...o,he
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||"Request failed"),{code:r.status});return d};
 let me=null,cache=null,inflight=null;const subs=[];
 const meP=j("/api/me").then(d=>{me=d.user}).catch(()=>{});
-const pull=()=>inflight||(inflight=j("/api/state").then(d=>{cache=d;subs.forEach(s=>s.emit())}).catch(e=>subs.forEach(s=>s.err&&s.err(e))).finally(()=>{inflight=null}));
+// Data is only requested for signed-in people. If the session has ended (401), go back to the welcome page.
+const pull=()=>!me?Promise.resolve():inflight||(inflight=j("/api/state").then(d=>{cache=d;subs.forEach(s=>s.emit())}).catch(e=>{if(e&&e.code===401){me=null;location.reload();return}subs.forEach(s=>s.err&&s.err(e))}).finally(()=>{inflight=null}));
 setInterval(()=>{if(!document.hidden)pull()},30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
 const wrap=rows=>({size:rows.length,docs:rows.map(r=>({id:String(r.id),exists:true,data:()=>{const{id,...x}=r;return x}}))});
 const col=n=>({

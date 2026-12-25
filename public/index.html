@@ -172,9 +172,23 @@ nav a[aria-current=page]{background:var(--brand);color:#fff}
   .tl.done .ln.on{background:var(--leaf)}
   .hero{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#5b3a00;background:linear-gradient(90deg,#FFD66B,#F2A900);border-radius:999px;padding:2px 10px;vertical-align:middle}
 .vrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.nm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* ---- logged-out welcome page ---- */
+body.boot nav,body.boot #postbtn,body.boot header .brand,body.boot header .tag,body.boot #acct,body.boot .tb{visibility:hidden}
+body.out nav,body.out #postbtn,body.out header .brand,body.out header .tag,body.out #acct{display:none}
+body.out .wrap{padding-bottom:24px}
+.welcome{min-height:calc(100vh - 140px);min-height:calc(100dvh - 140px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px 4px 32px}
+.welcome img{width:96px;height:96px;border-radius:28px;box-shadow:var(--sh);margin-bottom:20px}
+.welcome h1{margin:0;font-size:36px;line-height:1.1;font-weight:700;letter-spacing:-.01em;background:linear-gradient(90deg,var(--brand),#CC3A22 55%,#C47600);-webkit-background-clip:text;background-clip:text;color:transparent}
+.welcome .ta{color:var(--accent);font-size:22px;font-weight:600;margin-top:4px}
+.welcome .wtag{color:var(--mute);margin:12px 0 32px;max-width:340px;text-wrap:balance}
+.welcome .wbtns{display:flex;flex-direction:column;gap:12px;width:100%;max-width:340px}
+.welcome .btn{min-height:54px;font-size:17px;width:100%}
+.btn.ghost{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.btn.ghost:hover{background:var(--soft);filter:none}
+.welcome .wfoot{margin-top:28px;font-size:14px;display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
 </style>
 </head>
-<body>
+<body class="boot">
 <div class="wrap">
 <header>
  <div class="kolam" aria-hidden="true"></div>
@@ -278,13 +292,17 @@ function pulse(){
 const byNew=(a,b)=>b.at-a.at;
 
 const rr=()=>{render.force=true;render();render.force=false};
+let authReady=false;
 function render(){
+  if(!authReady)return;
   const app0=document.getElementById("app");
   HC={};issues.forEach(x=>{if(!x.sample&&!String(x.by).startsWith("seed"))HC[x.by]=(HC[x.by]||0)+1});
   if(!render.force&&document.activeElement&&document.activeElement.matches&&document.activeElement.matches(".cin,#app input")){dirty=true;return}
   if(view==="settings"&&app0.dataset.v==="settings"&&!render.force)return;
   dirty=false;
   const app=document.getElementById("app");app.replaceChildren();app.dataset.v=view;
+  document.body.classList.remove("boot");document.body.classList.toggle("out",!me);
+  if(!me){app.append(view==="terms"||view==="privacy"?legal(view):welcome());return}
   document.querySelectorAll("nav a").forEach(a=>a.getAttribute("href")==="#"+view?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   document.getElementById("postbtn").style.display=["about","settings","insights","terms","privacy"].includes(view)?"none":"";
   if(view==="about")return app.append(about());
@@ -492,7 +510,7 @@ privacy:["Privacy Policy",[
 ["8. Children","NammaKural is for people aged 18 and over."],
 ["9. Changes","We will update this policy when our practices change and show the date above."]]]};
 function legal(k){const[t,secs]=LEGAL[k];return h("section",{class:"about"},h("h2",{style:"font-size:26px"},t),h("p",{class:"lg"},"Last updated: 12 December 2026"),...secs.flatMap(([a,b])=>[h("h2",{},a),h("p",{},b)]),
-  h("h2",{},"Contact"),h("p",{},cfg.contact?"You can reach the operator at "+cfg.contact+".":"The operator’s contact details are published on the NammaKural project page."),h("p",{},h("a",{href:"#settings"},"Back to Settings")))}
+  h("h2",{},"Contact"),h("p",{},cfg.contact?"You can reach the operator at "+cfg.contact+".":"The operator’s contact details are published on the NammaKural project page."),h("p",{},h("a",{href:me?"#settings":"#home"},me?"Back to Settings":"Back")))}
 function reportSheet(i){
   const r=h("select",{"aria-label":"Reason"},[["spam","Spam or advertising"],["abusive","Abusive or hateful"],["private","Shares private information"],["false","Misleading or false"],["other","Something else"]].map(([v,l])=>h("option",{value:v},l)));
   const close=modal("Report this post",h("p",{class:"sub"},"Tell us what is wrong. An admin will review it."),r,
@@ -509,13 +527,19 @@ function termsGate(){
 /* Account */
 const who=()=>window.NK&&window.NK.user();
 async function logout(){try{await NK.logout()}catch(e){}location.reload()}
-function acct(){const a=document.getElementById("acct"),u=who();a.replaceChildren(u?h("span",{},tt("Signed in as {name}",{name:u.name})+" "):null,
-  h("button",{class:"lk",style:"min-height:0;padding:0",onclick:u?logout:()=>authSheet()},u?"Sign out":"Sign in or create account"))}
+function welcome(){
+  return h("section",{class:"welcome"},h("img",{src:"/icon-192.png",alt:"",width:96,height:96}),h("h1",{},"NammaKural"),h("div",{class:"ta",lang:"ta"},"நம்ம குரல்"),
+    h("p",{class:"wtag"},"One Voice. Collective Action. Better India."),
+    h("div",{class:"wbtns"},h("button",{class:"btn",onclick:()=>authSheet("login")},"Sign in"),h("button",{class:"btn ghost",onclick:()=>authSheet("signup")},"Create account")),
+    h("div",{class:"wfoot"},h("a",{href:"#terms"},"Terms of Service"),h("a",{href:"#privacy"},"Privacy Policy")));
+}
+function acct(){const a=document.getElementById("acct"),u=who();a.replaceChildren(...[u?h("span",{},tt("Signed in as {name}",{name:u.name})+" "):null,
+  h("button",{class:"lk",style:"min-height:0;padding:0",onclick:u?logout:()=>authSheet()},u?"Sign out":"Sign in or create account")].filter(Boolean))}
 function authSheet(mode){
   const sh=document.getElementById("sheet"),signup=mode==="signup";
   const nmI=h("input",{id:"a-n",maxlength:60,autocomplete:"name"}),em=h("input",{id:"a-e",type:"email",autocomplete:"email"}),pw=h("input",{id:"a-p",type:"password",minlength:8,autocomplete:signup?"new-password":"current-password"});
   const er=h("div",{class:"err",role:"alert"}),go=h("button",{class:"btn",type:"submit"},signup?"Create account":"Sign in"),acc=h("input",{type:"checkbox",id:"a-t",style:"width:24px;height:24px;margin-top:2px;flex:none"});
-  const form=h("form",{onsubmit:async e=>{e.preventDefault();if(signup&&!acc.checked){er.textContent="Please accept the Terms and Privacy Policy to continue.";return}go.disabled=true;try{await NK.auth(signup?"signup":"login",{name:nmI.value,email:em.value,password:pw.value,accept:signup&&acc.checked});location.reload()}catch(x){er.textContent=x.message;go.disabled=false}}},
+  const form=h("form",{onsubmit:async e=>{e.preventDefault();if(signup&&!acc.checked){er.textContent="Please accept the Terms and Privacy Policy to continue.";return}go.disabled=true;try{await NK.auth(signup?"signup":"login",{name:nmI.value,email:em.value,password:pw.value,accept:signup&&acc.checked});location.hash="home";location.reload()}catch(x){er.textContent=x.message;go.disabled=false}}},
     signup?[h("label",{for:"a-n"},"Your name"),nmI]:null,h("label",{for:"a-e"},"Email"),em,h("label",{for:"a-p"},"Password (8 or more characters)"),pw,signup?h("label",{for:"a-t",style:"display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px"},acc,h("span",{},"I am 18 or older and accept the ",h("a",{href:"#terms",onclick:closeSheet},"Terms of Service")," and ",h("a",{href:"#privacy",onclick:closeSheet},"Privacy Policy"),".")):null,er,
     h("div",{class:"row",style:"margin-top:8px;justify-content:space-between;align-items:center"},h("button",{class:"lk",type:"button",onclick:()=>authSheet(signup?"login":"signup")},signup?"I already have an account":"Create an account"),go));
   sh.replaceChildren(h("div",{class:"pane"},h("h2",{},signup?"Join NammaKural":"Sign in"),h("p",{class:"sub"},"Only your name is shown publicly. Your email stays private."),form));
@@ -540,16 +564,17 @@ async function resolveNames(){
     user=await window.claude.use("user");db=await window.claude.use("db");assets=await window.claude.use("assets");
     window.claudeChecked=true;
     if(user){me=await user.id();canEdit=await user.canEdit()}
-    acct();render.force=true;render();render.force=false;
+    authReady=true;acct();render.force=true;render();render.force=false;
     NK.api("GET","/api/config").then(c=>{cfg=c;if(view==="terms"||view==="privacy"){render.force=true;render();render.force=false}}).catch(()=>{});
-    if(me&&who()&&!who().terms)setTimeout(termsGate,700);
+    if(!me)return;
+    if(who()&&!who().terms)setTimeout(termsGate,700);
     if(!db)return render();
     const t=setTimeout(()=>{if(!loaded){failed=true;render()}},10000);
     const bad=()=>{failed=true;render()};
     db.collection("issues").onSnapshot(s=>{clearTimeout(t);loaded=true;issues=s.docs.map(d=>({id:d.id,...d.data()}));render();resolveNames()},bad);
     db.collection("comments").onSnapshot(s=>{comments=s.docs.map(d=>({id:d.id,...d.data()}));render();resolveNames()},bad);
     db.collection("supports").onSnapshot(s=>{supports={};s.docs.forEach(d=>supports[d.id]=d.data().ids||[]);render()},bad);
-  }catch(e){window.claudeChecked=true;failed=true;render()}
+  }catch(e){window.claudeChecked=true;failed=true;authReady=true;render()}
 })();
 </script>
 </body>
