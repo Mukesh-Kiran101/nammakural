@@ -54,7 +54,7 @@ app.use(express.json({limit:"20kb"}));
 app.use(A(async(req,res,next)=>{
   res.set({"X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin","Content-Security-Policy":"default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'"});
   if(req.path.startsWith("/api/"))res.set("Cache-Control","no-store");
-  const m=/(?:^|; )nk=([^;]+)/.exec(req.headers.cookie||""),uid=m?verify(m[1]):null;
+  const m=/(?:^|; )nk=([^;]+)/.exec(req.headers.cookie||""),uid=m&&(req.path.startsWith("/api/")||req.path.startsWith("/photo/"))?verify(m[1]):null;
   req.user=uid?(await one("SELECT id,name,email,terms_ver FROM users WHERE id=?",[uid]))||null:null;
   if(req.user)req.user={id:req.user.id,name:req.user.name,email:req.user.email,admin:ADMINS.includes(req.user.email),terms:req.user.terms_ver===TERMS_VER};
   next();
@@ -107,7 +107,7 @@ async function pub(){
   const v={...(await pack(rows)),stats,t:Date.now()};
   if(g===gen)PUB=v;return v;
 }
-app.get("/api/state",A(async(req,res)=>{
+app.get("/api/state",need,A(async(req,res)=>{
   const p=await pub(),u=req.user&&req.user.id;
   let extra={issues:[],comments:[]},sup=[];
   if(u){
@@ -201,7 +201,7 @@ async function insBase(days){
   if(!INS.sup||Date.now()-INS.sup.t>3e5){const m={};(await q("SELECT issue_id,COUNT(*) n FROM supports GROUP BY issue_id")).forEach(r=>{m[r.issue_id]=r.n});INS.sup={t:Date.now(),m}}
   const v={t:Date.now(),rows,sup:INS.sup.m};INS.rows.set(days,v);return v;
 }
-app.get("/api/insights",A(async(req,res)=>{
+app.get("/api/insights",need,A(async(req,res)=>{
   const days=[7,30,90,365,0].includes(+req.query.days)?+req.query.days:30,cat=CATS.includes(req.query.cat)?req.query.cat:"all",st=STAT.includes(req.query.status)?req.query.status:"all";
   const area=clean(req.query.area,60).toLowerCase()||"all",g=GRAN[req.query.g]?req.query.g:(days&&days<=30?"day":days&&days<=90?"week":"month");
   const B=await insBase(days),now=Date.now(),ak=r=>String(r.loc).split(",").pop().trim(),age=r=>(now-r.at)/DAY;
@@ -243,10 +243,10 @@ app.post("/api/upload",need,okTerms,(req,res,next)=>up.single("file")(req,res,A(
   const id=crypto.randomBytes(16).toString("hex");
   await q("INSERT INTO photos(id,type,data) VALUES(?,?,?)",[id,MIME[k],req.file.buffer]);res.json({url:"/photo/"+id});
 })));
-app.get("/photo/:id",A(async(req,res)=>{
+app.get("/photo/:id",need,A(async(req,res)=>{
   const p=/^[a-f0-9]{32}$/.test(req.params.id)&&await one("SELECT type,data FROM photos WHERE id=?",[req.params.id]);
   if(!p)return res.status(404).end();
-  res.set({"Content-Type":p.type,"Cache-Control":"public, max-age=31536000, immutable"}).send(Buffer.from(p.data));
+  res.set({"Content-Type":p.type,"Cache-Control":"private, max-age=31536000, immutable"}).send(Buffer.from(p.data));
 }));
 app.use(express.static(path.join(__dirname,"public")));
 app.use((e,req,res,next)=>{console.error(e);res.status(e.status||500).json({error:e.status&&e.status<500?"Bad request.":"Something went wrong. Please try again."})});
